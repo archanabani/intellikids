@@ -7,8 +7,8 @@
 <!-- ═══════════════════════════════════════════════════════════
      SEO – Title & Description (keyword-optimised)
 ═══════════════════════════════════════════════════════════ -->
-<title>Intellikids Academy | Best Online Classes for Kids – Coding, Maths, IGCSE, CAIE Tuition | NZ, USA, UAE, India, Australia, Canada</title>
-<meta name="description" content="Intellikids Academy offers the best online classes for kids – live 1-on-1 & group sessions for Grades 3–12. Expert tutors for Coding, Maths, IGCSE, CAIE, Vedic Maths & Olympiad prep. Trusted by families in New Zealand, USA, UAE, India, Australia, Canada, Germany & worldwide. Book a FREE demo today!"/>
+<title>Intellikids Academy | AI, Coding, Robotics & Web Design for Kids – Live Online Classes | NZ, USA, UAE, India, Australia, Canada</title>
+<meta name="description" content="Intellikids Academy — live 1-on-1 & group online classes in AI, Coding, Robotics, Website Design & Development for kids Grades 3–12. Expert teachers. Build real projects. Trusted by 5,000+ families in NZ, USA, UAE, India, Australia, Canada. Book a FREE demo today!"/>
 <meta name="keywords" content="online classes for kids New Zealand, online tuition NZ, online classes USA kids, online tutoring California, online classes for kids UAE, online tuition Dubai, online classes for kids Australia, online tuition Sydney Melbourne, online classes kids Canada, online tutoring Toronto Vancouver, online classes Germany kids, online tuition India, IGCSE online tuition, CAIE online tuition, gcse online, online tuition class 10 India, online tuition class 12 India, best online tutor for kids, coding for kids online, coding classes New Zealand, maths tutoring online NZ, maths tuition Australia, vedic maths online, Olympiad preparation online, personalised live learning, online computer classes for kids, 1 on 1 online tutoring, small group online classes, intellikids academy, best online school for kids globally, international online tutoring"/>
 <meta name="robots" content="index, follow"/>
 <meta name="author" content="Intellikids Academy"/>
@@ -510,6 +510,82 @@ async function assignDemoToTeacher(bookingId) {
   }
 }
 
+// ── RECOVER LOST DEMO BOOKINGS ───────────────────────────────────────────
+async function recoverFromMyBrowser() {
+  const resultEl = document.getElementById('recovery-result');
+  resultEl.style.display = 'block';
+  resultEl.style.background = '#1a1a2e';
+  resultEl.style.color = '#FF9F43';
+  resultEl.textContent = 'Checking this browser for saved entries…';
+  try {
+    const pending = JSON.parse(localStorage.getItem('pending_bookings') || '[]');
+    if (!pending.length) {
+      resultEl.style.color = '#9090B0';
+      resultEl.textContent = 'ℹ️ No saved entries found in this browser. The form was not submitted from this device, or entries were already recovered.';
+      return;
+    }
+    let saved = 0, failed = 0;
+    const stillPending = [];
+    for (const entry of pending) {
+      try {
+        const payload = {...entry};
+        delete payload.submittedAt;
+        payload.submittedAt = firebase.firestore.FieldValue.serverTimestamp();
+        payload.recoveredFromBrowser = true;
+        await db.collection('demo_bookings').add(payload);
+        saved++;
+      } catch(e) { failed++; stillPending.push(entry); }
+    }
+    localStorage.setItem('pending_bookings', JSON.stringify(stillPending));
+    if (saved > 0) {
+      resultEl.style.background = '#E8FFF8';
+      resultEl.style.color = '#1DD1A1';
+      resultEl.innerHTML = `✅ Recovered <strong>${saved}</strong> entry(ies) into Firebase! ${failed ? failed+' failed (rules may still need updating).' : ''} Refreshing admin data…`;
+      setTimeout(() => { _adminData = null; initAdminDash(); }, 1500);
+    } else {
+      resultEl.style.background = '#FFF0F0';
+      resultEl.style.color = '#FF6B6B';
+      resultEl.textContent = `❌ Found ${pending.length} entry(ies) but could not save them. Make sure Firestore rules are published first, then try again.`;
+    }
+  } catch(e) {
+    resultEl.style.background = '#FFF0F0';
+    resultEl.style.color = '#FF6B6B';
+    resultEl.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function recoverFromPaste() {
+  const resultEl = document.getElementById('recovery-result');
+  const raw = document.getElementById('paste-json')?.value?.trim();
+  resultEl.style.display = 'block';
+  if (!raw) { resultEl.style.background='#FFF0F0'; resultEl.style.color='#FF6B6B'; resultEl.textContent='Paste the JSON first.'; return; }
+  let entries;
+  try { entries = JSON.parse(raw); } catch(e) { resultEl.style.background='#FFF0F0'; resultEl.style.color='#FF6B6B'; resultEl.textContent='❌ Invalid JSON. Make sure you copied the full output.'; return; }
+  if (!Array.isArray(entries)) entries = [entries];
+  resultEl.style.background='#1a1a2e'; resultEl.style.color='#FF9F43';
+  resultEl.textContent = `Uploading ${entries.length} entry(ies)…`;
+  let saved = 0, failed = 0;
+  for (const entry of entries) {
+    try {
+      const payload = {...entry};
+      delete payload.submittedAt;
+      payload.submittedAt = firebase.firestore.FieldValue.serverTimestamp();
+      payload.recoveredFromPaste = true;
+      await db.collection('demo_bookings').add(payload);
+      saved++;
+    } catch(e) { failed++; console.error('paste recovery fail:', e); }
+  }
+  if (saved > 0) {
+    resultEl.style.background = '#E8FFF8'; resultEl.style.color = '#1DD1A1';
+    resultEl.innerHTML = `✅ Uploaded <strong>${saved}</strong> of ${entries.length} entries to Firebase! ${failed?failed+' failed.':''} Refreshing…`;
+    document.getElementById('paste-json').value = '';
+    setTimeout(() => { _adminData = null; initAdminDash(); }, 1500);
+  } else {
+    resultEl.style.background = '#FFF0F0'; resultEl.style.color = '#FF6B6B';
+    resultEl.textContent = `❌ All ${entries.length} entries failed. Publish Firestore rules first, then try again.`;
+  }
+}
+
 async function assignTeacher(studentId) {
   const sel = document.getElementById('assign-t-'+studentId);
   if (!sel) return;
@@ -609,16 +685,13 @@ async function initTrafficCounter() {
     const v = document.getElementById('tc-views'),
           u = document.getElementById('tc-visitors'),
           t = document.getElementById('tc-today');
-    // Only show traffic strip to admin
-    if (window._ika && window._ika.role === 'admin') {
-      if (v) v.textContent = fmt(d.views);
-      if (u) u.textContent = fmt(d.visitors);
-      if (t) t.textContent = fmt(d.daily ? d.daily[todayKey] : 0);
-      const strip = document.getElementById('traffic-strip');
-      if (strip) strip.style.display = 'flex';
-    }
+    if (v) v.textContent = fmt(d.views);
+    if (u) u.textContent = fmt(d.visitors);
+    if (t) t.textContent = fmt(d.daily ? d.daily[todayKey] : 0);
   } catch(e) {
-    // On any error, keep the strip hidden
+    // If Firestore rules block public writes, hide the strip gracefully
+    const strip = document.getElementById('traffic-strip');
+    if (strip) strip.style.display = 'none';
   }
 }
 </script>
@@ -723,10 +796,10 @@ label{display:block;font-weight:800;font-size:14px;color:#555;margin-bottom:7px;
 .floating-emoji{position:absolute;pointer-events:none;font-size:28px;}
 
 /* ─── MARQUEE ─────────────────────────────────────────────────────────── */
-.marquee-wrap{overflow:hidden;width:100%;background:#fff;border-top:2px solid #FFE8E8;border-bottom:2px solid #FFE8E8;padding:14px 0;}
+.marquee-wrap{overflow:hidden;width:100%;background:#0a0a1a;border-top:1px solid rgba(108,99,255,.25);border-bottom:1px solid rgba(108,99,255,.25);padding:16px 0;}
 .marquee-track{display:flex;gap:0;animation:marquee 22s linear infinite;white-space:nowrap;}
 @keyframes marquee{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
-.marquee-item{display:inline-flex;align-items:center;gap:8px;padding:0 28px;font-weight:800;font-size:14px;color:#555;}
+.marquee-item{display:inline-flex;align-items:center;gap:8px;padding:0 28px;font-weight:800;font-size:14px;color:#888;}
 
 /* ─── TABS ────────────────────────────────────────────────────────────── */
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
@@ -885,65 +958,241 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
 <div class="page active" id="page-home">
 
-  <!-- HERO -->
+  <!-- HERO — Tech-forward redesign for AI / Coding / Robotics / Web Dev -->
+  <style>
+  /* ── HERO REDESIGN ── */
+  .hero{background:#0a0a1a;padding:0;position:relative;overflow:hidden;}
+  .hero-grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(108,99,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,.07) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;}
+  .hero-glow{position:absolute;pointer-events:none;border-radius:50%;filter:blur(90px);opacity:.35;}
+  .hero-top{padding:72px 24px 0;position:relative;z-index:1;}
+  .hero-bottom{padding:0 24px 0;position:relative;z-index:1;overflow:hidden;}
+  .typing-cursor{display:inline-block;width:3px;height:1em;background:#FF6B6B;margin-left:3px;animation:blink .8s step-end infinite;vertical-align:text-bottom;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+  .course-pill{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:50px;font-weight:800;font-size:14px;cursor:pointer;border:2px solid transparent;transition:all .25s;text-decoration:none;}
+  .course-pill:hover{transform:translateY(-3px);}
+  .stat-float{background:rgba(255,255,255,.06);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 20px;text-align:center;}
+  .marquee-tech{display:flex;gap:0;animation:marquee 28s linear infinite;white-space:nowrap;}
+  @keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+  .code-window{background:#0d1117;border-radius:16px;border:1px solid rgba(108,99,255,.3);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+  .code-bar{background:#161b22;padding:10px 16px;display:flex;align-items:center;gap:8px;}
+  .code-dot{width:12px;height:12px;border-radius:50%;}
+  .code-line{font-family:monospace;font-size:13px;line-height:2;padding:0 20px;}
+  .highlight-purple{color:#c792ea;}
+  .highlight-blue{color:#82aaff;}
+  .highlight-green{color:#c3e88d;}
+  .highlight-orange{color:#ffcb6b;}
+  .highlight-red{color:#f07178;}
+  .highlight-white{color:#eeffff;}
+  .highlight-gray{color:#546e7a;}
+  /* typing animation */
+  .code-type{overflow:hidden;white-space:nowrap;border-right:2px solid #6C63FF;width:0;animation:type-in 1.8s steps(30,end) forwards;}
+  @keyframes type-in{to{width:100%;}}
+  .robot-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:20px;transition:all .3s;}
+  .robot-card:hover{background:rgba(255,255,255,.08);border-color:rgba(108,99,255,.4);transform:translateY(-4px);}
+  </style>
+
   <div class="hero">
-    <svg class="hero-stars" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="8%"  cy="15%" r="3"   fill="#FF6B6B" opacity=".3"><animate attributeName="opacity" values=".2;.7;.2" dur="2s" repeatCount="indefinite"/></circle>
-      <circle cx="22%" cy="70%" r="2"   fill="#6C63FF" opacity=".3"><animate attributeName="opacity" values=".3;.8;.3" dur="3s" repeatCount="indefinite"/></circle>
-      <circle cx="40%" cy="90%" r="1.5" fill="#FF9F43" opacity=".4"><animate attributeName="opacity" values=".2;.6;.2" dur="2.5s" repeatCount="indefinite"/></circle>
-      <circle cx="60%" cy="20%" r="2.5" fill="#1DD1A1" opacity=".3"><animate attributeName="opacity" values=".3;.7;.3" dur="1.8s" repeatCount="indefinite"/></circle>
-      <circle cx="75%" cy="55%" r="2"   fill="#FF6B6B" opacity=".25"><animate attributeName="opacity" values=".2;.6;.2" dur="2.2s" repeatCount="indefinite"/></circle>
-      <circle cx="88%" cy="80%" r="3"   fill="#A29BFE" opacity=".3"><animate attributeName="opacity" values=".3;.7;.3" dur="3s" repeatCount="indefinite"/></circle>
-      <circle cx="92%" cy="10%" r="1.5" fill="#54A0FF" opacity=".4"><animate attributeName="opacity" values=".2;.8;.2" dur="2.4s" repeatCount="indefinite"/></circle>
-      <circle cx="15%" cy="40%" r="2"   fill="#FD79A8" opacity=".3"><animate attributeName="opacity" values=".3;.6;.3" dur="2.8s" repeatCount="indefinite"/></circle>
-    </svg>
-    <div class="hero-content section">
-      <div class="fade-up">
-        <div class="hero-badge">🇮🇳 Trusted by 5,000+ Indian families</div>
-        <h1 class="hero-title">Where <span>curious kids</span> become confident learners 🚀</h1>
-        <p class="hero-desc">Live 1-on-1 & group sessions for Grades 3–12. Personalised curriculum, expert teachers, real results — in Coding, Maths, English, Physics, Chemistry & Computer Basics.</p>
-        <div class="hero-cta">
-          <button class="btn btn-main" onclick="window.open('book-demo.html','_self')">Book Free Demo 🎯</button>
-          <button class="btn btn-sec"  onclick="nav('subjects')">Explore Subjects →</button>
+    <!-- grid bg + glows -->
+    <div class="hero-grid-bg"></div>
+    <div class="hero-glow" style="width:500px;height:500px;background:#6C63FF;top:-100px;left:-100px;"></div>
+    <div class="hero-glow" style="width:400px;height:400px;background:#FF6B6B;top:50px;right:-80px;"></div>
+    <div class="hero-glow" style="width:300px;height:300px;background:#1DD1A1;bottom:80px;left:30%;"></div>
+
+    <!-- TOP SECTION: headline + CTA + code window -->
+    <div class="hero-top">
+      <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;">
+
+        <!-- LEFT: headline -->
+        <div class="fade-up">
+          <!-- Announcement bar -->
+          <div style="display:inline-flex;align-items:center;gap:10px;background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.3);border-radius:50px;padding:7px 18px;margin-bottom:24px;">
+            <span style="background:#6C63FF;color:#fff;font-size:10px;font-weight:900;padding:2px 8px;border-radius:50px;letter-spacing:.5px;">NEW</span>
+            <span style="color:#A29BFE;font-size:13px;font-weight:700;">AI & Robotics courses now enrolling</span>
+            <span style="color:#6C63FF;">→</span>
+          </div>
+
+          <h1 style="color:#fff;line-height:1.1;margin-bottom:20px;font-size:clamp(32px,4.5vw,54px);">
+            Give your child<br>
+            the <span style="background:linear-gradient(135deg,#6C63FF,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">tech skills</span><br>
+            of tomorrow 🤖
+          </h1>
+
+          <!-- Typing tag line -->
+          <div style="font-size:18px;font-weight:700;color:#9090B0;margin-bottom:32px;min-height:28px;">
+            They'll learn to build
+            <span id="hero-typing" style="color:#FF9F43;font-weight:900;"></span><span class="typing-cursor"></span>
+          </div>
+
+          <!-- CTAs -->
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:32px;">
+            <button class="btn btn-main" onclick="window.open('book-demo.html','_self')" style="font-size:15px;padding:15px 32px;background:linear-gradient(135deg,#6C63FF,#FF6B6B);">
+              🚀 Book FREE Demo Class
+            </button>
+            <button class="btn" onclick="nav('subjects')" style="background:rgba(255,255,255,.08);color:#fff;border:1.5px solid rgba(255,255,255,.2);padding:15px 28px;font-size:15px;border-radius:50px;font-weight:800;">
+              See All Courses →
+            </button>
+          </div>
+
+          <!-- Trust row -->
+          <div style="display:flex;gap:20px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:#888;font-weight:700;">
+              <span style="color:#1DD1A1;font-size:16px;">✓</span> No credit card needed
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:#888;font-weight:700;">
+              <span style="color:#1DD1A1;font-size:16px;">✓</span> Live teacher, not pre-recorded
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:#888;font-weight:700;">
+              <span style="color:#1DD1A1;font-size:16px;">✓</span> Grades 3–12
+            </div>
+          </div>
         </div>
-        <div style="display:flex;gap:28px;margin-top:36px;flex-wrap:wrap;">
-          <div style="font-weight:700;font-size:14px;color:#777;">✅ No lock-in contracts</div>
-          <div style="font-weight:700;font-size:14px;color:#777;">✅ Max 4 per group</div>
-          <div style="font-weight:700;font-size:14px;color:#777;">✅ 100% personalised</div>
+
+        <!-- RIGHT: animated code window -->
+        <div class="fade-up delay-2" style="position:relative;">
+          <div class="code-window">
+            <div class="code-bar">
+              <div class="code-dot" style="background:#FF5F57;"></div>
+              <div class="code-dot" style="background:#FEBC2E;"></div>
+              <div class="code-dot" style="background:#28C840;"></div>
+              <span style="color:#666;font-size:12px;margin-left:8px;font-family:monospace;">my_first_ai.py</span>
+            </div>
+            <div style="padding:16px 0 20px;">
+              <div class="code-line"><span class="highlight-purple">import</span> <span class="highlight-blue">intellikids</span> <span class="highlight-purple">as</span> <span class="highlight-white">ik</span></div>
+              <div class="code-line"><span class="highlight-gray"># My first AI model 🤖</span></div>
+              <div class="code-line"><span class="highlight-blue">model</span> <span class="highlight-white">= ik.</span><span class="highlight-orange">AI</span><span class="highlight-white">(</span><span class="highlight-green">"image-classifier"</span><span class="highlight-white">)</span></div>
+              <div class="code-line"><span class="highlight-blue">model</span><span class="highlight-white">.</span><span class="highlight-orange">train</span><span class="highlight-white">(data=</span><span class="highlight-green">"my_photos"</span><span class="highlight-white">)</span></div>
+              <div class="code-line"><span class="highlight-white">result = </span><span class="highlight-blue">model</span><span class="highlight-white">.</span><span class="highlight-orange">predict</span><span class="highlight-white">(</span><span class="highlight-green">"cat.jpg"</span><span class="highlight-white">)</span></div>
+              <div class="code-line"><span class="highlight-purple">print</span><span class="highlight-white">(</span><span class="highlight-green">f"I see: </span><span class="highlight-orange">{result}</span><span class="highlight-green"> 🐱"</span><span class="highlight-white">)</span></div>
+              <div class="code-line" style="color:#1DD1A1;font-family:monospace;">▶ I see: Cat 🐱 — confidence: 98.7%</div>
+            </div>
+          </div>
+          <!-- floating badges -->
+          <div style="position:absolute;top:-18px;right:-14px;background:linear-gradient(135deg,#FF9F43,#FDCB6E);border-radius:14px;padding:10px 16px;font-size:13px;font-weight:900;color:#1a1a2e;box-shadow:0 8px 24px rgba(255,159,67,.4);animation:float 3s ease-in-out infinite;">
+            🏆 Real projects, real skills
+          </div>
+          <div style="position:absolute;bottom:-18px;left:-14px;background:linear-gradient(135deg,#1DD1A1,#00B894);border-radius:14px;padding:10px 16px;font-size:13px;font-weight:900;color:#fff;box-shadow:0 8px 24px rgba(29,209,161,.4);animation:float 4s ease-in-out infinite .8s;">
+            👩‍💻 Ages 8–18 welcome
+          </div>
         </div>
       </div>
-      <div class="hero-visual fade-up delay-2">
-        <div class="hero-cards">
-          <div class="hero-card" style="border-top:4px solid #FF6B6B;">
-            <div style="font-size:28px;margin-bottom:8px;">💻</div>
-            <div style="font-weight:800;font-size:15px;margin-bottom:4px;">Computer Basics</div>
-            <div class="chip chip-red">Gr. 3–10</div>
-          </div>
-          <div class="hero-card" style="border-top:4px solid #3EC6FF;margin-top:20px;position:relative;overflow:hidden;">
-            <div style="position:absolute;top:0;right:0;background:linear-gradient(135deg,#FF6B6B,#FF9F43);color:#fff;font-size:9px;font-weight:900;padding:3px 9px;border-radius:0 0 0 10px;">🔥 NEW</div>
-            <div style="font-size:28px;margin-bottom:8px;">🌐</div>
-            <div style="font-weight:800;font-size:15px;margin-bottom:4px;">Web Dev with AI</div>
-            <div class="chip" style="background:#E0F7FF;color:#0984E3;">Gr. 5–12</div>
-          </div>
-          <div class="hero-card" style="border-top:4px solid #FF9F43;">
-            <div style="font-size:28px;margin-bottom:8px;">🔢</div>
-            <div style="font-weight:800;font-size:15px;margin-bottom:4px;">Maths</div>
-            <div class="chip chip-orange">Gr. 3–10</div>
-          </div>
-          <div class="hero-card" style="border-top:4px solid #FDCB6E;margin-top:20px;position:relative;overflow:hidden;">
-            <div style="position:absolute;top:0;right:0;background:linear-gradient(135deg,#FF6B6B,#FF9F43);color:#fff;font-size:9px;font-weight:900;padding:3px 9px;border-radius:0 0 0 10px;">🔥 NEW</div>
-            <div style="font-size:28px;margin-bottom:8px;">💬</div>
-            <div style="font-weight:800;font-size:15px;margin-bottom:4px;">ChatGPT & AI Tools</div>
-            <div class="chip chip-orange">Gr. 4–12</div>
+    </div>
+
+    <!-- COURSE PILLS ROW -->
+    <div style="max-width:1100px;margin:52px auto 0;padding:0 24px;position:relative;z-index:1;">
+      <div style="text-align:center;margin-bottom:24px;">
+        <span style="color:#9090B0;font-size:14px;font-weight:700;letter-spacing:.5px;">WHAT YOUR CHILD WILL BUILD & MASTER</span>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-bottom:56px;">
+        <a class="course-pill" style="background:rgba(108,99,255,.15);color:#A29BFE;border-color:rgba(108,99,255,.3);" onclick="nav('subjects')">
+          🤖 Artificial Intelligence
+        </a>
+        <a class="course-pill" style="background:rgba(255,107,107,.15);color:#FF9F9F;border-color:rgba(255,107,107,.3);" onclick="nav('subjects')">
+          🌐 Website Design & Dev
+        </a>
+        <a class="course-pill" style="background:rgba(29,209,161,.15);color:#1DD1A1;border-color:rgba(29,209,161,.3);" onclick="nav('subjects')">
+          💻 Python & Scratch Coding
+        </a>
+        <a class="course-pill" style="background:rgba(255,159,67,.15);color:#FF9F43;border-color:rgba(255,159,67,.3);" onclick="nav('subjects')">
+          🦾 Robotics & Electronics
+        </a>
+        <a class="course-pill" style="background:rgba(84,160,255,.15);color:#54A0FF;border-color:rgba(84,160,255,.3);" onclick="nav('subjects')">
+          📱 App Development
+        </a>
+        <a class="course-pill" style="background:rgba(253,121,168,.15);color:#FD79A8;border-color:rgba(253,121,168,.3);" onclick="nav('subjects')">
+          🎮 Game Dev with Unity
+        </a>
+      </div>
+    </div>
+
+    <!-- BOTTOM STRIP: 4 feature cards -->
+    <div style="background:rgba(255,255,255,.03);border-top:1px solid rgba(255,255,255,.07);padding:40px 24px 56px;position:relative;z-index:1;">
+      <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;">
+
+        <div class="robot-card">
+          <div style="font-size:36px;margin-bottom:12px;">🤖</div>
+          <div style="font-weight:900;font-size:16px;color:#fff;margin-bottom:6px;">AI for Kids</div>
+          <div style="font-size:13px;color:#888;font-weight:600;line-height:1.6;">They'll train real AI models, build chatbots, and understand how tools like ChatGPT work — from the inside.</div>
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+            <span style="background:rgba(108,99,255,.2);color:#A29BFE;font-size:11px;padding:3px 10px;border-radius:50px;font-weight:800;">Age 10+</span>
+            <span style="background:rgba(29,209,161,.1);color:#1DD1A1;font-size:11px;padding:3px 10px;border-radius:50px;font-weight:800;">🔥 Most Popular</span>
           </div>
         </div>
-        <!-- floating emojis -->
-        <div class="floating-emoji" style="top:-20px;left:-10px;animation:float 3s ease-in-out infinite;">🌟</div>
-        <div class="floating-emoji" style="bottom:10px;right:-10px;animation:float 4s ease-in-out infinite .5s;">🎓</div>
-        <div class="floating-emoji" style="top:50%;right:-30px;animation:float 3.5s ease-in-out infinite 1s;">🔬</div>
+
+        <div class="robot-card">
+          <div style="font-size:36px;margin-bottom:12px;">🌐</div>
+          <div style="font-weight:900;font-size:16px;color:#fff;margin-bottom:6px;">Web Design & Dev</div>
+          <div style="font-size:13px;color:#888;font-weight:600;line-height:1.6;">From blank screen to stunning website. HTML, CSS, JavaScript — your child builds a real site they can show off.</div>
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+            <span style="background:rgba(255,107,107,.15);color:#FF9F9F;font-size:11px;padding:3px 10px;border-radius:50px;font-weight:800;">Age 9+</span>
+            <span style="background:rgba(255,159,67,.1);color:#FF9F43;font-size:11px;padding:3px 10px;border-radius:50px;font-weight:800;">Portfolio ready</span>
+          </div>
+        </div>
+
+        <div class="robot-card">
+          <div style="font-size:36px;margin-bottom:12px;">🦾</div>
+          <div style="font-weight:900;font-size:16px;color:#fff;margin-bottom:6px;">Robotics & IoT</div>
+          <div style="font-size:13px;color:#888;font-weight:600;line-height:1.6;">Build, code, and control real robots. Arduino, sensors, motors — where coding meets the physical world.</div>
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+            <span style="background:rgba(84,160,255,.15);color:#54A0FF;font-size:11px;padding:3px 10px;border-radius:50px;font-weight:800;">Age 8+</span>
+            <span style="background:rgba(253,121,168,.1);color:#FD79A8;font-size:11px;padding:3px 10px;border-radius:50px;font-weight:800;">Hands-on</span>
+          </div>
+        </div>
+
+        <div class="robot-card" style="background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(255,107,107,.1));border-color:rgba(108,99,255,.3);">
+          <div style="font-size:36px;margin-bottom:12px;">🚀</div>
+          <div style="font-weight:900;font-size:16px;color:#fff;margin-bottom:6px;">Free Demo — Try Today</div>
+          <div style="font-size:13px;color:#888;font-weight:600;line-height:1.6;">No commitment. Your child attends one live session. If they don't love it, you owe us nothing.</div>
+          <button class="btn btn-main" onclick="window.open('book-demo.html','_self')" style="margin-top:16px;width:100%;background:linear-gradient(135deg,#6C63FF,#FF6B6B);font-size:14px;padding:12px;">
+            Book Free Demo 🎯
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- STATS BAR -->
+    <div style="background:#fff;border-top:2px solid #f0f0f0;padding:28px 24px;position:relative;z-index:1;">
+      <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px;text-align:center;">
+        <div>
+          <div style="font-size:30px;font-weight:900;color:#6C63FF;">5,000+</div>
+          <div style="font-size:13px;color:#888;font-weight:700;margin-top:4px;">Families Taught</div>
+        </div>
+        <div>
+          <div style="font-size:30px;font-weight:900;color:#FF6B6B;">4</div>
+          <div style="font-size:13px;color:#888;font-weight:700;margin-top:4px;">Subjects: AI · Web · Code · Robotics</div>
+        </div>
+        <div>
+          <div style="font-size:30px;font-weight:900;color:#1DD1A1;">1-on-1</div>
+          <div style="font-size:13px;color:#888;font-weight:700;margin-top:4px;">Live personalised sessions</div>
+        </div>
+        <div>
+          <div style="font-size:30px;font-weight:900;color:#FF9F43;">15+</div>
+          <div style="font-size:13px;color:#888;font-weight:700;margin-top:4px;">Countries served worldwide</div>
+        </div>
+        <div>
+          <div style="font-size:30px;font-weight:900;color:#FD79A8;">FREE</div>
+          <div style="font-size:13px;color:#888;font-weight:700;margin-top:4px;">First demo class, always</div>
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- TYPING ANIMATION SCRIPT -->
+  <script>
+  (function(){
+    const words = ['AI models 🤖','real websites 🌐','Python apps 💻','robots 🦾','video games 🎮','the future 🚀'];
+    let wi=0, ci=0, deleting=false;
+    const el = document.getElementById('hero-typing');
+    if(!el) return;
+    function tick(){
+      const word = words[wi];
+      if(!deleting){ el.textContent = word.slice(0,++ci); if(ci===word.length){ deleting=true; setTimeout(tick,1800); return; } }
+      else { el.textContent = word.slice(0,--ci); if(ci===0){ deleting=false; wi=(wi+1)%words.length; } }
+      setTimeout(tick, deleting?60:90);
+    }
+    setTimeout(tick, 600);
+  })();
+  </script>
 
   <!-- GLOBE ANIMATION SECTION -->
   <div id="globe-section" style="background:linear-gradient(135deg,#1a1a2e,#2d1b69);padding:60px 24px;text-align:center;overflow:hidden;position:relative;">
@@ -1202,7 +1451,7 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:24px;text-align:center;">
         <div><div style="font-size:36px;">🌟</div><div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:8px;">5,000+</div><div style="color:#9090B0;font-size:14px;margin-top:4px;font-weight:700;">Happy Students</div></div>
         <div><div style="font-size:36px;">📅</div><div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:8px;">120+</div><div style="color:#9090B0;font-size:14px;margin-top:4px;font-weight:700;">Live Classes/mo</div></div>
-        <div><div style="font-size:36px;">📚</div><div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:8px;">10+</div><div style="color:#9090B0;font-size:14px;margin-top:4px;font-weight:700;">Subjects incl. AI</div></div>
+        <div><div style="font-size:36px;">📚</div><div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:8px;">6</div><div style="color:#9090B0;font-size:14px;margin-top:4px;font-weight:700;">Subjects</div></div>
         <div><div style="font-size:36px;">❤️</div><div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:8px;">98%</div><div style="color:#9090B0;font-size:14px;margin-top:4px;font-weight:700;">Would Recommend</div></div>
         <div><div style="font-size:36px;">👥</div><div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:8px;">Max 4</div><div style="color:#9090B0;font-size:14px;margin-top:4px;font-weight:700;">Per Group</div></div>
         <div><div style="font-size:36px;">🧬</div><div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#FF6B6B,#FF9F43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:8px;">100%</div><div style="color:#9090B0;font-size:14px;margin-top:4px;font-weight:700;">Personalised</div></div>
@@ -1286,9 +1535,6 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
           <a class="footer-link">✍️ English (Gr. 3–10)</a>
           <a class="footer-link">🚀 Physics (Gr. 9–12)</a>
           <a class="footer-link">🔬 Chemistry (Gr. 9–12)</a>
-          <a class="footer-link" style="color:#A8F07A;font-weight:800;">🌐 Web Dev with AI 🔥</a>
-          <a class="footer-link" style="color:#A8F07A;font-weight:800;">📱 App Dev with AI 🔥</a>
-          <a class="footer-link" style="color:#A8F07A;font-weight:800;">💬 ChatGPT & AI Tools 🔥</a>
         </div>
         <div>
           <div style="font-weight:800;font-size:15px;color:#fff;margin-bottom:16px;">Quick Links</div>
@@ -1308,7 +1554,7 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
           <div style="font-size:13px;color:#888;font-weight:600;margin-top:16px;">🌐 intellikidsacademy.com<br/>🌐 intellikidsacademy.in</div>
         </div>
       </div>
-      <div id="traffic-strip" style="display:none;justify-content:center;align-items:center;gap:26px;flex-wrap:wrap;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 22px;margin-bottom:24px;">
+      <div id="traffic-strip" style="display:flex;justify-content:center;align-items:center;gap:26px;flex-wrap:wrap;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 22px;margin-bottom:24px;">
         <div style="display:flex;align-items:center;gap:9px;">
           <span style="position:relative;display:inline-flex;width:10px;height:10px;"><span style="position:absolute;inset:0;border-radius:50%;background:#1DD1A1;animation:pulse 1.6s infinite;"></span><span style="position:relative;width:10px;height:10px;border-radius:50%;background:#1DD1A1;"></span></span>
           <span style="font-size:13px;font-weight:800;color:#1DD1A1;letter-spacing:.5px;">LIVE SITE TRAFFIC</span>
@@ -1395,49 +1641,6 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
           <p style="color:#777;font-size:14px;line-height:1.7;font-weight:600;margin-bottom:20px;">From living cells to outer space — general science made visual, hands-on and genuinely exciting for young explorers.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="chip" style="background:#E0FAFA;color:#00CEC9;font-size:11px;">1-on-1 Sessions</span><span class="chip" style="background:#E0FAFA;color:#00CEC9;font-size:11px;">Group (max 4)</span><span class="chip" style="background:#E0FAFA;color:#00CEC9;font-size:11px;">Custom Curriculum</span></div>
         </div>
-        </div>
-
-        <!-- NEW AI COURSES HIGHLIGHT STRIP -->
-        <div style="grid-column:1/-1;background:linear-gradient(135deg,#0D1B3E,#1a0d40);border-radius:20px;padding:28px 32px;margin-top:8px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;border:1.5px solid rgba(168,240,122,.25);box-shadow:0 8px 40px rgba(91,79,207,.2);">
-          <div style="font-size:38px;">🚀</div>
-          <div style="flex:1;min-width:180px;">
-            <div style="font-family:'Baloo 2',sans-serif;font-size:1.1rem;font-weight:800;color:#fff;margin-bottom:4px;">3 Brand-New AI Courses — <span style="color:#A8F07A;">Now Enrolling!</span></div>
-            <p style="font-size:13px;color:rgba(255,255,255,.6);font-weight:600;margin:0;">Web Dev with AI · App Dev with AI · ChatGPT & AI Tools Mastery</p>
-          </div>
-          <button class="btn btn-main" onclick="window.open('subjects.html','_self')" style="background:linear-gradient(135deg,#A8F07A,#78d956);color:#0D1B3E;font-weight:900;white-space:nowrap;flex-shrink:0;">Explore AI Courses →</button>
-        </div>
-
-        <!-- NEW: Web Dev with AI -->
-        <div class="card card-hover" style="padding:32px;cursor:pointer;border-top:5px solid #3EC6FF;position:relative;overflow:hidden;">
-          <div style="position:absolute;top:0;right:0;background:linear-gradient(135deg,#FF6B6B,#FF9F43);color:#fff;font-size:9px;font-weight:900;padding:4px 12px;border-radius:0 0 0 12px;letter-spacing:.5px;">🔥 NEW</div>
-          <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-            <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#0D1B3E,#1e3a5e);display:flex;align-items:center;justify-content:center;font-size:32px;">🌐</div>
-            <div><div style="font-weight:800;font-size:18px;">Web Dev with AI</div><span class="chip" style="background:#E0F7FF;color:#0984E3;">Gr. 5–12</span></div>
-          </div>
-          <p style="color:#777;font-size:14px;line-height:1.7;font-weight:600;margin-bottom:12px;">Build real websites with HTML, CSS & JavaScript — using Claude and GitHub Copilot as your coding partner. Learn to prompt, read, and publish a live site.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="chip" style="background:#E0F7FF;color:#0984E3;font-size:11px;">1-on-1 Sessions</span><span class="chip" style="background:#E0F7FF;color:#0984E3;font-size:11px;">Group (max 4)</span><span class="chip" style="background:#E0F7FF;color:#0984E3;font-size:11px;">Live Website Launch</span></div>
-        </div>
-
-        <!-- NEW: App Dev with AI -->
-        <div class="card card-hover" style="padding:32px;cursor:pointer;border-top:5px solid #A8F07A;position:relative;overflow:hidden;">
-          <div style="position:absolute;top:0;right:0;background:linear-gradient(135deg,#FF6B6B,#FF9F43);color:#fff;font-size:9px;font-weight:900;padding:4px 12px;border-radius:0 0 0 12px;letter-spacing:.5px;">🔥 NEW</div>
-          <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-            <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#0D1B3E,#1e3a5e);display:flex;align-items:center;justify-content:center;font-size:32px;">📱</div>
-            <div><div style="font-weight:800;font-size:18px;">App Dev with AI</div><span class="chip" style="background:#E8FFE8;color:#00B894;">Gr. 6–12</span></div>
-          </div>
-          <p style="color:#777;font-size:14px;line-height:1.7;font-weight:600;margin-bottom:12px;">Build real mobile and web apps with Python or JS, powered by AI. Weather apps, quiz apps, chatbots — real projects kids use every day.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="chip" style="background:#E8FFE8;color:#00B894;font-size:11px;">1-on-1 Sessions</span><span class="chip" style="background:#E8FFE8;color:#00B894;font-size:11px;">Group (max 4)</span><span class="chip" style="background:#E8FFE8;color:#00B894;font-size:11px;">Real App Projects</span></div>
-        </div>
-
-        <!-- NEW: ChatGPT & AI Tools -->
-        <div class="card card-hover" style="padding:32px;cursor:pointer;border-top:5px solid #FDCB6E;position:relative;overflow:hidden;">
-          <div style="position:absolute;top:0;right:0;background:linear-gradient(135deg,#FF6B6B,#FF9F43);color:#fff;font-size:9px;font-weight:900;padding:4px 12px;border-radius:0 0 0 12px;letter-spacing:.5px;">🔥 NEW</div>
-          <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-            <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#0D1B3E,#1e3a5e);display:flex;align-items:center;justify-content:center;font-size:32px;">💬</div>
-            <div><div style="font-weight:800;font-size:18px;">ChatGPT & AI Tools</div><span class="chip chip-orange">Gr. 4–12</span></div>
-          </div>
-          <p style="color:#777;font-size:14px;line-height:1.7;font-weight:600;margin-bottom:12px;">Master ChatGPT, Claude, Gemini, Canva AI & more. Prompt engineering, AI ethics, and using AI as a superpower in school and life.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="chip chip-orange" style="font-size:11px;">1-on-1 Sessions</span><span class="chip chip-orange" style="font-size:11px;">Group (max 4)</span><span class="chip chip-orange" style="font-size:11px;">Hands-On Projects</span></div>
         </div>
       </div>
       <div style="text-align:center;margin-top:48px;">
@@ -1591,8 +1794,6 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
                   <option value="">Any / Not sure</option>
                   <option>Computer Basics</option><option>Coding</option><option>Maths</option>
                   <option>English</option><option>Physics</option><option>Chemistry</option>
-                  <option>🌐 Web Dev with AI</option><option>📱 App Dev with AI</option><option>💬 ChatGPT & AI Tools</option>
-                  <option>AI for Kids & ML</option><option>Robotics</option>
                 </select>
               </div>
             </div>
@@ -1825,10 +2026,7 @@ const SUBJECT_COLORS = {
   "English":         {"color":"#1DD1A1","bg":"#E8FFF8","emoji":"✍️"},
   "Science":         {"color":"#00CEC9","bg":"#E0FAFA","emoji":"🔭"},
   "Physics":         {"color":"#54A0FF","bg":"#EBF4FF","emoji":"🚀"},
-  "Chemistry":          {"color":"#A29BFE","bg":"#F3F0FF","emoji":"🔬"},
-  "Web Dev with AI":    {"color":"#3EC6FF","bg":"#E0F7FF","emoji":"🌐"},
-  "App Dev with AI":    {"color":"#A8F07A","bg":"#E8FFE8","emoji":"📱"},
-  "ChatGPT & AI Tools": {"color":"#FDCB6E","bg":"#FFF6E8","emoji":"💬"},
+  "Chemistry":       {"color":"#A29BFE","bg":"#F3F0FF","emoji":"🔬"},
 };
 const SUBJECTS = Object.keys(SUBJECT_COLORS);
 const TIMES = ["8:00 AM","8:30 AM","9:00 AM","9:30 AM","10:00 AM","10:30 AM","11:00 AM","11:30 AM","12:00 PM","12:30 PM","1:00 PM","1:30 PM","2:00 PM","2:30 PM","3:00 PM","3:30 PM","4:00 PM","4:30 PM","5:00 PM","5:30 PM","6:00 PM","6:30 PM","7:00 PM","7:30 PM","8:00 PM"];
@@ -1848,7 +2046,8 @@ const FAQS_DATA = [
   {q:"Are teachers Intel Lab certified?",c:"#A29BFE",a:"Yes! Every Intellikids teacher is certified by Intel Labs, ensuring the highest standard of teaching quality."},
   {q:"Is there a free trial?",c:"#FD79A8",a:"Absolutely! Book a free demo — you choose the topic. See the Intellikids experience before committing to anything."},
 ];
-const MARQUEE_ITEMS = ["🎯 1-on-1 Sessions","👥 Small Group (Max 4)","📚 Grades 3–12","🤖 Coding","🔢 Maths","✍️ English","🚀 Physics","🔬 Chemistry","💻 Computer Basics","🌐 Web Dev with AI 🔥","📱 App Dev with AI 🔥","💬 ChatGPT & AI Tools 🔥","🤖 AI for Kids & ML","🦾 Robotics","🧬 100% Personalised","📅 Self-Schedule Classes","🏅 Intel-Certified Teachers","🇮🇳 Trusted by 5,000+ Families"];
+const MARQUEE_ITEMS = ["🤖 Artificial Intelligence","🌐 Website Design & Dev","💻 Python Coding","🦾 Robotics & Electronics","📱 App Development","🎮 Game Design","⚡ Scratch for Beginners","🧪 Arduino & IoT","🎨 UI/UX Design","🔢 Maths & Vedic Maths","📐 IGCSE · CAIE","🏆 Olympiad Prep","🎯 1-on-1 Live Sessions","🧬 100% Personalised","🇮🇳 Trusted by 5,000+ Families"];
+const MARQUEE_COLORS = ["#A29BFE","#FF9F9F","#1DD1A1","#FF9F43","#54A0FF","#FD79A8","#FDCB6E","#74B9FF","#FD79A8","#FDCB6E","#A29BFE","#FF9F43","#FF9F9F","#1DD1A1","#9090B0"];
 const AC = ["#FF6B6B","#FF9F43","#1DD1A1","#6C63FF","#54A0FF","#A29BFE","#FD79A8","#FDCB6E"];
 
 // ─── STATE ────────────────────────────────────────────────────────────
@@ -1965,8 +2164,11 @@ function adminLoginBtn() {
 // ─── MARQUEE ─────────────────────────────────────────────────────────
 function initMarquee() {
   const track = document.getElementById('marquee-track');
-  const items = [...MARQUEE_ITEMS,...MARQUEE_ITEMS];
-  track.innerHTML = items.map(i=>`<span class="marquee-item">${i} <span style="color:#FFE8E8;margin-left:8px;">•</span></span>`).join('');
+  const doubled = [...MARQUEE_ITEMS,...MARQUEE_ITEMS];
+  track.innerHTML = doubled.map((item,i)=>{
+    const c = MARQUEE_COLORS[i % MARQUEE_COLORS.length];
+    return `<span class="marquee-item" style="color:${c};">${item} <span style="color:rgba(108,99,255,.3);margin-left:8px;">◆</span></span>`;
+  }).join('');
 }
 
 // ─── FAQ ─────────────────────────────────────────────────────────────
@@ -3450,7 +3652,7 @@ service cloud.firestore {
   }
 }</pre>
       </div>
-      <div style="background:#E8FFF8;border-radius:14px;padding:16px 20px;border:1.5px solid #1DD1A1;">
+      <div style="background:#E8FFF8;border-radius:14px;padding:16px 20px;border:1.5px solid #1DD1A1;margin-bottom:20px;">
         <div style="font-weight:800;font-size:14px;color:#1DD1A1;margin-bottom:8px;">✅ How to apply these rules:</div>
         <ol style="font-size:13px;color:#555;font-weight:600;line-height:2;padding-left:18px;">
           <li>Go to <strong>Firebase Console</strong> → Your Project → <strong>Firestore Database</strong></li>
@@ -3459,6 +3661,33 @@ service cloud.firestore {
           <li>Click <strong>Publish</strong></li>
           <li>Teachers can now save availability and see their students ✅</li>
         </ol>
+      </div>
+
+      <!-- RECOVER LOST ENTRIES TOOL -->
+      <div style="background:#1a1a2e;border-radius:20px;padding:28px;margin-bottom:20px;">
+        <div style="font-weight:800;font-size:16px;color:#FF9F43;margin-bottom:6px;">🔍 Recover Lost Demo Bookings</div>
+        <p style="font-size:13px;color:#9090B0;font-weight:600;margin-bottom:18px;">
+          Before Firestore rules were fixed, failed form submissions were saved to the visitor's browser (localStorage). 
+          If <strong>you</strong> tested the form on this device, click below to recover those entries. 
+          For entries from other visitors' browsers, use the paste tool.
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+          <button onclick="recoverFromMyBrowser()" class="btn btn-main btn-sm" style="background:linear-gradient(135deg,#FF9F43,#FDCB6E);color:#1a1a2e;">
+            🔄 Recover from This Browser
+          </button>
+          <button onclick="document.getElementById('paste-recovery').style.display=document.getElementById('paste-recovery').style.display==='none'?'block':'none'" class="btn btn-sec btn-sm">
+            📋 Paste Entries Manually
+          </button>
+        </div>
+        <div id="paste-recovery" style="display:none;">
+          <div style="font-size:12px;color:#9090B0;font-weight:600;margin-bottom:10px;">
+            Ask the person who filled the form to open their browser → press F12 → Console tab → paste this and send you the output:<br>
+            <code style="background:#0a0a1e;color:#1DD1A1;padding:6px 10px;border-radius:8px;display:inline-block;margin-top:6px;font-size:11px;">JSON.stringify(JSON.parse(localStorage.getItem('pending_bookings')||'[]'))</code>
+          </div>
+          <textarea id="paste-json" rows="5" style="width:100%;padding:12px;border-radius:12px;border:2px solid #333;background:#0a0a1e;color:#E8F5E9;font-family:monospace;font-size:12px;resize:vertical;" placeholder='Paste the JSON output here e.g. [{"parentName":"...","studentName":"...",...}]'></textarea>
+          <button onclick="recoverFromPaste()" class="btn btn-green btn-sm" style="margin-top:10px;">⬆️ Upload These Entries to Firebase</button>
+        </div>
+        <div id="recovery-result" style="display:none;margin-top:14px;padding:14px 18px;border-radius:12px;font-size:13px;font-weight:700;"></div>
       </div>`;
   }
 
