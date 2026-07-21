@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Brain Fuel · Math Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --disp:'Baloo 2',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
+    --ink:#EAF0FF; --mute:#9BA6C7; --card:#161B34; --line:#2E3860;
+    --a1:#5B8CFF; --a2:#37E0C4; --accent:#5B8CFF; --accent2:#37E0C4;
+    --good:#3FD98A; --bad:#FF6B7A; --gold:#F6C445;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{font-family:var(--body);color:var(--ink);background:#0C1024;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;min-height:100dvh;}
+  .stage{position:relative;width:100%;max-width:560px;height:100dvh;max-height:920px;overflow:hidden;
+    background:radial-gradient(120% 80% at 50% 0%, #1a2148 0%, #10142e 55%, #0a0d1f 100%);}
+  body[data-mode="logic"] .stage{background:radial-gradient(120% 80% at 50% 0%, #0f2e2a 0%, #0c2320 55%, #08160f 100%);}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;padding:20px;}
+  .screen.on{display:flex;}
+
+  /* ---------- HOME ---------- */
+  .logo{font-family:var(--disp);font-weight:800;font-size:clamp(34px,10vw,52px);line-height:1;text-align:center;margin-top:6vh;
+    background:linear-gradient(180deg,#BFE0FF,var(--a1));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .logo .spark{background:linear-gradient(180deg,#CFFBEF,var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .tag{text-align:center;color:var(--mute);font-weight:800;font-size:14px;margin:8px 0 3vh;}
+  .sec{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.12em;margin:14px 4px 10px;}
+  .levels{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .lv{cursor:pointer;border:2px solid var(--line);background:rgba(255,255,255,.04);border-radius:16px;padding:13px;text-align:left;color:var(--ink);transition:.15s;}
+  .lv b{font-family:var(--disp);font-size:18px;display:block;}
+  .lv small{color:var(--mute);font-weight:800;font-size:12px;}
+  .lv[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(135deg,rgba(91,140,255,.22),rgba(55,224,196,.15));box-shadow:0 8px 22px -12px var(--accent);}
+  .games{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .game{cursor:pointer;border:2px solid var(--line);background:rgba(255,255,255,.04);border-radius:20px;padding:16px 12px;text-align:center;color:var(--ink);transition:.15s;}
+  .game .ico{font-size:40px;line-height:1;}
+  .game b{font-family:var(--disp);font-size:19px;display:block;margin-top:6px;}
+  .game small{color:var(--mute);font-weight:800;font-size:12px;}
+  .game[aria-pressed="true"]{transform:translateY(-2px);}
+  .game.rocket[aria-pressed="true"]{border-color:#5B8CFF;box-shadow:0 12px 26px -12px #5B8CFF;background:linear-gradient(160deg,rgba(91,140,255,.25),rgba(91,140,255,.06));}
+  .game.logic[aria-pressed="true"]{border-color:#37E0C4;box-shadow:0 12px 26px -12px #37E0C4;background:linear-gradient(160deg,rgba(55,224,196,.25),rgba(55,224,196,.06));}
+  .startWrap{margin-top:auto;padding-top:14px;}
+  .btn{cursor:pointer;border:none;border-radius:18px;padding:17px;width:100%;font-family:var(--disp);font-weight:700;font-size:22px;
+    background:linear-gradient(135deg,var(--a1),var(--a2));color:#08122b;transition:.12s;}
+  .btn:active{transform:translateY(2px);}
+  .btn.ghost{background:rgba(255,255,255,.08);color:var(--ink);font-size:17px;}
+  .btn:disabled{opacity:.4;cursor:default;}
+  .hintline{text-align:center;color:var(--mute);font-weight:700;font-size:12.5px;margin-top:10px;}
+  .mute{position:absolute;top:14px;right:14px;z-index:5;width:40px;height:40px;border:none;border-radius:12px;
+    background:rgba(255,255,255,.08);color:#fff;font-size:17px;cursor:pointer;}
+
+  /* ---------- GAME ---------- */
+  .scene{position:absolute;inset:0;overflow:hidden;}
+  .stars{position:absolute;inset:-20% 0;background-image:
+    radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 70% 60%,#cfe0ff,transparent),
+    radial-gradient(1.5px 1.5px at 40% 80%,#fff,transparent),radial-gradient(2px 2px at 85% 20%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 55% 45%,#bcd,transparent),radial-gradient(2px 2px at 10% 70%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 90% 85%,#fff,transparent),radial-gradient(2px 2px at 30% 15%,#dfe,transparent);
+    background-size:100% 50%;animation:scroll 3s linear infinite;opacity:.9;}
+  body[data-mode="logic"] .stars{background-image:
+    linear-gradient(rgba(55,224,196,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(55,224,196,.10) 1px,transparent 1px);
+    background-size:34px 34px;animation:scroll 4s linear infinite;}
+  @keyframes scroll{from{background-position:0 0;}to{background-position:0 50%;}}
+  .hero{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-size:66px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));
+    animation:bob 1.6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translate(-50%,-50%);}50%{transform:translate(-50%,calc(-50% - 12px));}}
+  .flame{position:absolute;left:50%;top:calc(34% + 34px);transform:translateX(-50%);font-size:30px;animation:flick .18s steps(2) infinite;}
+  body[data-mode="logic"] .flame{display:none;}
+  @keyframes flick{0%{opacity:.55;transform:translateX(-50%) scaleY(.8);}100%{opacity:1;transform:translateX(-50%) scaleY(1.15);}}
+
+  .hud{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px;}
+  .pill{background:rgba(8,12,30,.6);border:1px solid var(--line);border-radius:13px;padding:7px 12px;font-family:var(--disp);font-weight:700;font-size:15px;}
+  .pill small{display:block;font-family:var(--body);font-weight:800;font-size:10px;color:var(--mute);letter-spacing:.04em;}
+  .pill .v{color:var(--gold);}
+  .fuelwrap{position:relative;z-index:3;margin:12px 2px 0;}
+  .fuelhead{display:flex;justify-content:space-between;font-weight:900;font-size:12px;color:var(--mute);margin-bottom:5px;}
+  .fuelhead .lab{color:var(--ink);}
+  .fuelbar{height:20px;border-radius:12px;background:rgba(8,12,30,.7);border:1px solid var(--line);overflow:hidden;}
+  .fuelfill{height:100%;width:100%;border-radius:12px;background:linear-gradient(90deg,#3FD98A,#8FE86B);transition:width .12s linear,background .3s;}
+
+  .qzone{position:relative;z-index:3;margin-top:auto;}
+  .qcard{background:rgba(10,14,32,.82);backdrop-filter:blur(4px);border:1.5px solid var(--line);border-radius:20px;padding:16px;}
+  .qtxt{text-align:center;font-family:var(--disp);font-weight:700;font-size:clamp(26px,8vw,36px);margin:4px 0 14px;min-height:44px;}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .ch{cursor:pointer;border:2px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);border-radius:14px;
+    padding:15px 8px;font-family:var(--disp);font-weight:700;font-size:22px;transition:.1s;}
+  .ch:active{transform:scale(.97);}
+  .ch.good{background:var(--good);border-color:var(--good);color:#062615;}
+  .ch.bad{background:var(--bad);border-color:var(--bad);color:#2a0409;}
+  .toprow{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;}
+  .quit{cursor:pointer;border:none;background:rgba(255,255,255,.08);color:var(--ink);border-radius:11px;padding:8px 12px;font-weight:800;font-size:13px;}
+  .lowfuel{position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 90px 20px rgba(255,60,80,0);transition:.3s;}
+  .lowfuel.on{box-shadow:inset 0 0 90px 24px rgba(255,60,80,.5);animation:pulseRed 1s ease-in-out infinite;}
+  @keyframes pulseRed{0%,100%{opacity:.5;}50%{opacity:1;}}
+  .flash{position:absolute;inset:0;z-index:4;pointer-events:none;background:var(--good);opacity:0;}
+  .flash.go{animation:fl .3s ease;}
+  .flash.no{background:var(--bad);animation:fl .3s ease;}
+  @keyframes fl{0%{opacity:.32;}100%{opacity:0;}}
+
+  /* ---------- OVER ---------- */
+  #over{align-items:center;justify-content:center;text-align:center;}
+  .overcard{background:linear-gradient(180deg,#1a2148,#10142e);border:1px solid var(--line);border-radius:24px;padding:26px 22px;width:100%;max-width:400px;}
+  body[data-mode="logic"] .overcard{background:linear-gradient(180deg,#0f2e2a,#0c2320);}
+  .overcard .big{font-size:52px;}
+  .overcard h2{font-family:var(--disp);font-weight:800;font-size:30px;margin:4px 0;color:var(--gold);}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;}
+  .stat{background:rgba(255,255,255,.05);border-radius:14px;padding:12px;}
+  .stat .n{font-family:var(--disp);font-weight:800;font-size:26px;color:var(--ink);}
+  .stat .l{color:var(--mute);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.06em;}
+  .best{color:var(--gold);font-weight:900;font-size:13px;margin-bottom:14px;min-height:18px;}
+  .overcard .btn{margin-top:8px;}
+</style>
+</head>
+<body data-mode="rocket">
+<div class="stage">
+  <button class="mute" id="mute">🔊</button>
+
+  <!-- HOME -->
+  <section class="screen on" id="home">
+    <div class="logo">Brain <span class="spark">Fuel</span></div>
+    <div class="tag">⚡ Answer math to power your game — don't run out of fuel!</div>
+    <div class="sec">1 · Pick your level</div>
+    <div class="levels" id="levels"></div>
+    <div class="sec">2 · Pick a game</div>
+    <div class="games">
+      <button class="game rocket" data-mode="rocket"><div class="ico">🚀</div><b>Rocket Fuel</b><small>Number crunching</small></button>
+      <button class="game logic" data-mode="logic"><div class="ico">🔋</div><b>Power Core</b><small>Logic & patterns</small></button>
+    </div>
+    <div class="startWrap">
+      <button class="btn" id="startBtn" disabled>Blast off 🚀</button>
+      <div class="hintline">Correct answers refill your fuel · fuel drains as time ticks</div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="game">
+    <div class="scene">
+      <div class="stars"></div>
+      <div class="hero" id="hero">🚀</div>
+      <div class="flame" id="flame">🔥</div>
+      <div class="lowfuel" id="lowfuel"></div>
+      <div class="flash" id="flash"></div>
+    </div>
+    <div class="toprow">
+      <button class="quit" id="quit">◀ Quit</button>
+      <div class="pill">SCORE <span class="v" id="score">0</span></div>
+    </div>
+    <div class="hud">
+      <div class="pill"><small>STREAK</small>🔥 <span id="streak">0</span></div>
+      <div class="pill"><small id="distLbl">ALTITUDE</small><span id="dist">0</span> <span id="distUnit">m</span></div>
+      <div class="pill"><small>LEVEL</small><span id="lvlName">—</span></div>
+    </div>
+    <div class="fuelwrap">
+      <div class="fuelhead"><span class="lab" id="fuelLbl">⛽ FUEL</span><span id="fuelPct">100%</span></div>
+      <div class="fuelbar"><div class="fuelfill" id="fuelfill"></div></div>
+    </div>
+    <div class="qzone">
+      <div class="qcard">
+        <div class="qtxt" id="qtxt">—</div>
+        <div class="choices" id="choices"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OVER -->
+  <section class="screen" id="over">
+    <div class="overcard">
+      <div class="big" id="overIco">🏁</div>
+      <h2 id="overTitle">Out of fuel!</h2>
+      <div class="stats">
+        <div class="stat"><div class="n" id="oScore">0</div><div class="l">Score</div></div>
+        <div class="stat"><div class="n" id="oDist">0</div><div class="l" id="oDistL">Altitude</div></div>
+        <div class="stat"><div class="n" id="oRight">0</div><div class="l">Correct</div></div>
+        <div class="stat"><div class="n" id="oBest">0</div><div class="l">Best streak</div></div>
+      </div>
+      <div class="best" id="bestLine"></div>
+      <button class="btn" id="againBtn">Play again ↻</button>
+      <button class="btn ghost" id="homeBtn" style="margin-top:10px;">Change game / level</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LEVELS=[
+  {id:0,label:"Ages 5–7",sub:"Grade K–1"},
+  {id:1,label:"Ages 8–9",sub:"Grade 2–3"},
+  {id:2,label:"Ages 10–11",sub:"Grade 4–5"},
+  {id:3,label:"Ages 12+",sub:"Grade 6+"},
+];
+const TUNE=[ // per level: fuel drain/sec, refill on correct, penalty on wrong
+  {drain:5.0,refill:27,pen:7,speed:9},
+  {drain:6.2,refill:25,pen:9,speed:12},
+  {drain:7.8,refill:23,pen:11,speed:15},
+  {drain:9.2,refill:21,pen:13,speed:18},
+];
+let band=null, mode="rocket", muted=false, audio=null;
+let fuel=100, score=0, streak=0, bestStreak=0, dist=0, correctCount=0, running=false, cur=null, lastT=0, raf=0;
+let best={rocket:0,logic:0};
+
+/* ---------- rng ---------- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=arr=>arr[rnd(0,arr.length-1)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+const sgn=n=>n<0?"(−"+Math.abs(n)+")":String(n);
+
+function choicesFrom(correct, wrongs, min){
+  const opts=[correct];
+  for(const w of shuffle([...wrongs])){ if(opts.length>=4)break; if(min!=null&&w<min)continue; if(!opts.includes(w))opts.push(w); }
+  let k=1;
+  while(opts.length<4&&k<60){ for(const c of [correct+k,correct-k,correct+2*k]){ if(opts.length>=4)break; if(min!=null&&c<min)continue; if(!opts.includes(c))opts.push(c);} k++; }
+  const arr=opts.map(v=>({v:String(v),ok:v===correct}));
+  shuffle(arr);
+  return {choices:arr.map(o=>o.v), correct:arr.findIndex(o=>o.ok), answer:String(correct)};
+}
+function itemChoices(items, correctVal){
+  const arr=items.map(v=>({v:String(v),ok:v===correctVal})); shuffle(arr);
+  return {choices:arr.map(o=>o.v), correct:arr.findIndex(o=>o.ok), answer:String(correctVal)};
+}
+
+/* ---------- ARITHMETIC (Rocket) ---------- */
+function arithQ(b){
+  let a,c,d,ans,q;
+  if(b===0){
+    if(rnd(0,1)){ a=rnd(1,9); c=rnd(1,9); ans=a+c; q=a+" + "+c; }
+    else { a=rnd(2,10); c=rnd(1,a); ans=a-c; q=a+" − "+c; }
+    return {q, ...choicesFrom(ans,[ans+1,ans-1,ans+2,ans-2,ans+3],0)};
+  }
+  if(b===1){
+    const r=rnd(0,2);
+    if(r===0){ a=rnd(10,59); c=rnd(5,39); ans=a+c; q=a+" + "+c; }
+    else if(r===1){ a=rnd(20,80); c=rnd(5,a); ans=a-c; q=a+" − "+c; }
+    else { a=rnd(2,5); c=rnd(2,9); ans=a*c; q=a+" × "+c; }
+    return {q, ...choicesFrom(ans,[ans+1,ans-1,ans+10,ans-10,ans+2],0)};
+  }
+  if(b===2){
+    const r=rnd(0,3);
+    if(r===0){ a=rnd(3,12); c=rnd(3,12); ans=a*c; q=a+" × "+c; }
+    else if(r===1){ c=rnd(3,12); ans=rnd(2,12); a=c*ans; q=a+" ÷ "+c; }
+    else if(r===2){ a=rnd(120,480); c=rnd(60,300); ans=a+c; q=a+" + "+c; }
+    else { a=rnd(200,600); c=rnd(50,a-20); ans=a-c; q=a+" − "+c; }
+    return {q, ...choicesFrom(ans,[ans+1,ans-1,ans+10,ans-10,ans+7,ans-7],0)};
+  }
+  const r=rnd(0,3);
+  if(r===0){ a=rnd(2,9); c=rnd(2,9); d=rnd(2,9); ans=a+c*d; q=a+" + "+c+" × "+d; }
+  else if(r===1){ const p=pick([10,20,25,50]); const base=pick([20,40,60,80,100,200]); ans=p/100*base; q=p+"% of "+base; }
+  else if(r===2){ a=rnd(-9,9); c=rnd(-9,9); ans=a+c; q=a+" + "+sgn(c); }
+  else { c=rnd(4,12); ans=rnd(3,12); a=c*ans; q=a+" ÷ "+c; }
+  return {q, ...choicesFrom(ans,[ans+1,ans-1,ans+5,ans-5,ans+10,ans-2])};
+}
+
+/* ---------- LOGIC (Power Core) ---------- */
+function logicQ(b){
+  if(b===0){
+    const r=rnd(0,2);
+    if(r===0){ const s=rnd(1,4),st=pick([1,2,5,10]); const nx=s+3*st; return {q:s+", "+(s+st)+", "+(s+2*st)+", ?", ...choicesFrom(nx,[nx+st,nx-st,nx+1,nx-1],0)}; }
+    if(r===1){ const evens=shuffle([2,4,6,8,10]).slice(0,3); const odd=pick([3,5,7,9]); const its=shuffle([...evens,odd]); return {q:"Which is the ODD one out?", ...itemChoices(its,odd)}; }
+    const its=shuffle([rnd(1,5),rnd(6,10),rnd(11,15),rnd(16,20)]); const mx=Math.max(...its); return {q:"Which is the BIGGEST?", ...itemChoices(its,mx)};
+  }
+  if(b===1){
+    const r=rnd(0,2);
+    if(r===0){ const s=rnd(1,9),st=rnd(2,6); const nx=s+3*st; return {q:s+", "+(s+st)+", "+(s+2*st)+", ?", ...choicesFrom(nx,[nx+st,nx-st,nx+2,nx-2],0)}; }
+    if(r===1){ const k=pick([2,3,5]); const mults=shuffle([k*2,k*3,k*4,k*5,k*6]).slice(0,3); let bad; do{bad=rnd(2,30);}while(bad%k===0||mults.includes(bad)); const its=shuffle([...mults,bad]); return {q:"Which is NOT a multiple of "+k+"?", ...itemChoices(its,bad)}; }
+    const s=rnd(20,40),st=rnd(2,5); const nx=s-3*st; return {q:s+", "+(s-st)+", "+(s-2*st)+", ?", ...choicesFrom(nx,[nx+st,nx-st,nx+1,nx-1],0)};
+  }
+  if(b===2){
+    const r=rnd(0,2);
+    if(r===0){ const s=pick([1,2,3]),m=pick([2,3]); const nx=s*m*m*m; return {q:s+", "+(s*m)+", "+(s*m*m)+", ?", ...choicesFrom(nx,[nx+m,nx-m,s*m*m+m,nx*2],0)}; }
+    if(r===1){ const s=rnd(2,7),st=rnd(3,7); const nx=s+3*st; return {q:s+", "+(s+st)+", "+(s+2*st)+", ?", ...choicesFrom(nx,[nx+st,nx-st,nx+2,nx-3],0)}; }
+    const s=rnd(2,6),st=rnd(3,6); const nx=s+4*st; return {q:s+", "+(s+st)+", "+(s+2*st)+", "+(s+3*st)+", ?", ...choicesFrom(nx,[nx+st,nx-st,nx+3],0)};
+  }
+  const r=rnd(0,3);
+  if(r===0){ const s=pick([1,2,3]),m=pick([2,3]); const nx=s*Math.pow(m,4); return {q:s+", "+(s*m)+", "+(s*m*m)+", "+(s*m*m*m)+", ?", ...choicesFrom(nx,[nx+m,nx-m,nx/2,s*Math.pow(m,3)+m])}; }
+  if(r===1){ const primes=[2,3,5,7,11,13,17,19,23,29]; const p=pick(primes); const comp=[]; while(comp.length<3){let x=rnd(4,30); if(!primes.includes(x)&&!comp.includes(x))comp.push(x);} return {q:"Which number is PRIME?", ...itemChoices(shuffle([p,...comp]),p)}; }
+  if(r===2){ const pairs=[[3,4,12],[2,5,10],[3,5,15],[4,6,12],[2,3,6],[4,5,20]]; const [x,y,lcm]=pick(pairs); const bad=[]; while(bad.length<3){let v=rnd(5,40); if(!(v%x===0&&v%y===0)&&!bad.includes(v)&&v!==lcm)bad.push(v);} return {q:"Which is a multiple of BOTH "+x+" and "+y+"?", ...itemChoices(shuffle([lcm,...bad]),lcm)}; }
+  const start=rnd(2,6), step=rnd(2,4); const seq=[start,start+step,start+2*step,start+3*step]; const next=start+4*step; return {q:seq.join(", ")+", ?", ...choicesFrom(next,[next+step,next-step,next+2,next-3])};
+}
+function genQuestion(){ return mode==="rocket"?arithQ(band):logicQ(band); }
+
+/* ---------- audio ---------- */
+function initA(){try{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();}catch(e){}}
+function beep(f,d,t,v){if(muted||!audio)return;try{const n=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||.12,n);g.gain.exponentialRampToValueAtTime(.0006,n+d);o.connect(g).connect(audio.destination);o.start(n);o.stop(n+d);}catch(e){}}
+const sGood=()=>{beep(660,.09,"sine",.13);setTimeout(()=>beep(920,.11,"sine",.13),80);};
+const sBad=()=>beep(180,.16,"sawtooth",.1);
+const sOver=()=>{[440,330,247].forEach((f,i)=>setTimeout(()=>beep(f,.25,"triangle",.14),i*140));};
+
+/* ---------- flow ---------- */
+function renderLevels(){const box=$("#levels");box.innerHTML="";LEVELS.forEach(l=>{const b=document.createElement("button");b.className="lv";b.setAttribute("aria-pressed","false");b.innerHTML=`<b>${l.label}</b><small>${l.sub}</small>`;b.onclick=()=>{band=l.id;[...box.children].forEach(c=>c.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");refreshStart();};box.appendChild(b);});}
+function refreshStart(){$("#startBtn").disabled=(band===null||!mode);}
+function setMode(m){mode=m;document.body.dataset.mode=m;document.querySelectorAll(".game").forEach(g=>g.setAttribute("aria-pressed",g.dataset.mode===m?"true":"false"));
+  $("#startBtn").textContent=m==="rocket"?"Blast off 🚀":"Power up 🔋";refreshStart();}
+
+function startGame(){
+  initA(); fuel=100;score=0;streak=0;bestStreak=0;dist=0;correctCount=0;running=true;
+  $("#hero").textContent=mode==="rocket"?"🚀":"🤖";
+  $("#distLbl").textContent=mode==="rocket"?"ALTITUDE":"CHARGE";
+  $("#distUnit").textContent=mode==="rocket"?"m":"⚡";
+  $("#fuelLbl").textContent=mode==="rocket"?"⛽ FUEL":"🔋 ENERGY";
+  $("#lvlName").textContent=LEVELS[band].label.replace("Ages ","");
+  updateHUD(); nextQuestion(); show("game");
+  lastT=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+}
+function loop(t){
+  if(!running)return;
+  const dt=Math.min(0.1,(t-lastT)/1000); lastT=t;
+  fuel-=TUNE[band].drain*dt; dist+=TUNE[band].speed*dt*(1+streak*0.05);
+  if(fuel<=0){fuel=0;updateHUD();return gameOver();}
+  updateHUD(); raf=requestAnimationFrame(loop);
+}
+function updateHUD(){
+  $("#score").textContent=score; $("#streak").textContent=streak;
+  $("#dist").textContent=Math.floor(dist); const f=Math.max(0,Math.min(100,fuel));
+  $("#fuelfill").style.width=f+"%"; $("#fuelPct").textContent=Math.round(f)+"%";
+  const fill=$("#fuelfill");
+  fill.style.background = f>50?"linear-gradient(90deg,#3FD98A,#8FE86B)":f>22?"linear-gradient(90deg,#F6B23C,#F6D045)":"linear-gradient(90deg,#FF5A6E,#FF8A5A)";
+  $("#lowfuel").classList.toggle("on",f<=22);
+}
+function nextQuestion(){
+  cur=genQuestion(); $("#qtxt").textContent=cur.q;
+  const box=$("#choices"); box.innerHTML="";
+  cur.choices.forEach((c,i)=>{const b=document.createElement("button");b.className="ch";b.textContent=c;b.onclick=()=>answer(i,b);box.appendChild(b);});
+}
+function answer(i,btn){
+  if(!running)return; initA();
+  const ok=i===cur.correct;
+  if(ok){
+    fuel=Math.min(100,fuel+TUNE[band].refill); streak++; bestStreak=Math.max(bestStreak,streak);
+    correctCount++; score+=100+(streak-1)*20; btn.classList.add("good"); sGood(); flash("go");
+    updateHUD(); setTimeout(nextQuestion,150);
+  } else {
+    fuel-=TUNE[band].pen; streak=0; btn.classList.add("bad"); sBad(); flash("no");
+    const gi=$("#choices").children[cur.correct]; if(gi)gi.classList.add("good");
+    updateHUD();
+    if(fuel<=0){fuel=0;updateHUD();setTimeout(gameOver,250);} else setTimeout(nextQuestion,520);
+  }
+}
+function flash(kind){const f=$("#flash");f.className="flash "+(kind==="go"?"go":"no");setTimeout(()=>f.className="flash",300);}
+function gameOver(){
+  running=false; cancelAnimationFrame(raf); sOver();
+  best[mode]=Math.max(best[mode],score);
+  $("#overIco").textContent=mode==="rocket"?"🚀":"🔋";
+  $("#overTitle").textContent=mode==="rocket"?"Out of fuel!":"Power drained!";
+  $("#oScore").textContent=score; $("#oDist").textContent=Math.floor(dist);
+  $("#oDistL").textContent=mode==="rocket"?"Altitude":"Charge";
+  $("#oRight").textContent=correctCount; $("#oBest").textContent=bestStreak;
+  $("#bestLine").textContent="🏆 Best "+(mode==="rocket"?"Rocket":"Power Core")+" score: "+best[mode];
+  show("over");
+}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));$("#"+id).classList.add("on");}
+
+/* ---------- wire ---------- */
+renderLevels(); setMode("rocket");
+document.querySelectorAll(".game").forEach(g=>g.onclick=()=>setMode(g.dataset.mode));
+$("#startBtn").onclick=()=>{if(band!==null)startGame();};
+$("#quit").onclick=()=>{running=false;cancelAnimationFrame(raf);show("home");};
+$("#againBtn").onclick=startGame;
+$("#homeBtn").onclick=()=>show("home");
+$("#mute").onclick=()=>{initA();muted=!muted;$("#mute").textContent=muted?"🔇":"🔊";};
+</script>
+</body>
+</html>
