@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Math Dino Dash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--disp:'Fredoka',system-ui,sans-serif;--body:'Nunito',system-ui,sans-serif;
+    --ink:#ffffff;--good:#3ddc84;--bad:#ff5470;--gold:#ffd23d;--cyan:#22e6ff;--mag:#ff53d6;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;}
+  html,body{height:100%;overflow:hidden;}
+  body{font-family:var(--body);background:#0a0e1f;display:flex;align-items:center;justify-content:center;min-height:100dvh;color:var(--ink);}
+  .wrap{position:relative;width:100%;max-width:900px;height:100dvh;max-height:600px;overflow:hidden;background:#0a0e1f;border-radius:0;}
+  canvas{display:block;width:100%;height:100%;}
+
+  .layer{position:absolute;inset:0;z-index:3;pointer-events:none;}
+  .hud{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;pointer-events:none;}
+  .hl,.hr{display:flex;flex-direction:column;gap:6px;} .hr{align-items:flex-end;}
+  .chip{font-family:var(--disp);font-weight:700;font-size:15px;background:rgba(5,8,22,.55);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:4px 11px;}
+  .chip .k{font-family:var(--body);font-weight:800;font-size:10px;color:#a9b6d6;margin-right:5px;letter-spacing:.06em;}
+  .chip .gold{color:var(--gold);} .chip .cyan{color:var(--cyan);} .chip .mag{color:var(--mag);}
+  .energywrap{position:absolute;top:52px;left:14px;right:14px;z-index:4;pointer-events:none;}
+  .ehead{display:flex;justify-content:space-between;font-weight:900;font-size:11px;color:#b7c2e0;margin-bottom:3px;}
+  .ebar{height:16px;border-radius:9px;background:rgba(5,8,22,.6);border:1px solid rgba(255,255,255,.18);overflow:hidden;}
+  .efill{height:100%;width:100%;background:linear-gradient(90deg,#3ddc84,#b6ff3d);transition:width .12s,background .3s;}
+
+  .banner{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) scale(.6);z-index:6;opacity:0;pointer-events:none;
+    font-family:var(--disp);font-weight:700;text-align:center;transition:.25s;}
+  .banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  .banner .big{font-size:40px;color:var(--gold);text-shadow:0 0 18px rgba(255,210,61,.7);}
+  .banner .sm{font-size:18px;color:#fff;}
+
+  .cheer{position:absolute;z-index:6;font-family:var(--disp);font-weight:700;font-size:26px;pointer-events:none;
+    color:var(--good);text-shadow:0 2px 8px rgba(0,0,0,.5);animation:rise 1s ease forwards;}
+  @keyframes rise{0%{opacity:0;transform:translateY(10px) scale(.7);}25%{opacity:1;transform:translateY(-6px) scale(1.1);}100%{opacity:0;transform:translateY(-46px) scale(1);}}
+
+  .tapzone{position:absolute;inset:0;z-index:5;}
+
+  /* overlay question */
+  .overlay{position:absolute;inset:0;z-index:7;background:rgba(6,9,24,.82);display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px;}
+  .overlay.show{display:flex;animation:fade .2s;}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .qpanel{width:100%;max-width:460px;background:linear-gradient(180deg,#161a33,#0f1226);border:2px solid var(--cyan);border-radius:20px;
+    padding:18px;box-shadow:0 0 34px rgba(34,230,255,.4);text-align:center;}
+  .qpanel.shape{border-color:var(--mag);box-shadow:0 0 34px rgba(255,83,214,.4);}
+  .qkind{font-family:var(--body);font-weight:900;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);}
+  .qpanel.shape .qkind{color:var(--mag);}
+  .qsvg{margin:8px auto 4px;} .qsvg svg{display:block;margin:0 auto;}
+  .qtext{font-family:var(--disp);font-weight:700;font-size:clamp(20px,5vw,26px);margin:8px 0 14px;}
+  .opts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .opt{cursor:pointer;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#fff;border-radius:13px;
+    padding:14px 6px;font-family:var(--disp);font-weight:700;font-size:20px;transition:.1s;}
+  .opt:active{transform:scale(.96);} .opt.good{background:var(--good);border-color:var(--good);color:#062615;} .opt.bad{background:var(--bad);border-color:var(--bad);}
+  .qtimer{height:6px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:14px;overflow:hidden;}
+  .qtimer i{display:block;height:100%;width:100%;background:var(--gold);transition:width .1s linear;}
+
+  /* home + over */
+  .center{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;
+    background:radial-gradient(90% 80% at 50% 20%,#1a2145,#0a0e1f);}
+  .center.hidden{display:none;}
+  .logo{font-family:var(--disp);font-weight:700;font-size:clamp(38px,10vw,58px);line-height:1;color:#fff;text-shadow:0 0 20px var(--cyan);}
+  .logo span{color:var(--gold);}
+  .dino{font-size:56px;margin-bottom:6px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));}
+  .tagline{color:#aeb9d8;font-weight:800;font-size:14.5px;line-height:1.5;max-width:360px;margin:12px 0 18px;}
+  .tagline b{color:var(--good);}
+  .picks{display:flex;gap:9px;margin-bottom:20px;}
+  .pick{cursor:pointer;font-family:var(--disp);font-weight:700;font-size:14px;color:#fff;border:2px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.05);border-radius:12px;padding:10px 15px;}
+  .pick[aria-pressed="true"]{border-color:var(--gold);background:var(--gold);color:#3a2b00;}
+  .go{cursor:pointer;font-family:var(--disp);font-weight:700;font-size:24px;color:#04121a;border:none;border-radius:16px;padding:16px 44px;
+    background:linear-gradient(135deg,var(--cyan),var(--good));box-shadow:0 0 28px rgba(34,230,255,.55);}
+  .ostat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;width:100%;max-width:340px;}
+  .ob{background:rgba(255,255,255,.06);border-radius:13px;padding:12px;}
+  .ob .n{font-family:var(--disp);font-weight:700;font-size:24px;color:var(--cyan);}
+  .ob .l{font-size:11px;color:#9fb0d6;text-transform:uppercase;letter-spacing:.06em;font-weight:800;}
+  .obest{color:var(--gold);font-family:var(--disp);font-weight:700;margin-bottom:14px;}
+  .mute{position:absolute;bottom:12px;right:12px;z-index:9;width:36px;height:36px;border:none;border-radius:10px;background:rgba(5,8,22,.55);color:#fff;font-size:15px;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <canvas id="cv"></canvas>
+
+  <div class="hud">
+    <div class="hl">
+      <div class="chip"><span class="k">SCORE</span><span class="gold" id="score">0</span></div>
+      <div class="chip"><span class="k">🪙</span><span class="gold" id="coins">0</span></div>
+    </div>
+    <div class="hr">
+      <div class="chip"><span class="k">LEVEL</span><span class="cyan" id="level">1</span></div>
+      <div class="chip"><span class="k">DIST</span><span class="mag" id="dist">0</span> m</div>
+    </div>
+  </div>
+  <div class="energywrap">
+    <div class="ehead"><span id="eLbl">⚡ ENERGY</span><span id="ePct">100%</span></div>
+    <div class="ebar"><div class="efill" id="efill"></div></div>
+  </div>
+
+  <div class="banner" id="banner"><div class="big" id="bBig">LEVEL 2</div><div class="sm" id="bSm">Speed up!</div></div>
+  <div class="tapzone" id="tap"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="qpanel" id="qpanel">
+      <div class="qkind" id="qkind">FUEL STOP</div>
+      <div class="qsvg" id="qsvg"></div>
+      <div class="qtext" id="qtext">—</div>
+      <div class="opts" id="opts"></div>
+      <div class="qtimer"><i id="qtimerBar"></i></div>
+    </div>
+  </div>
+
+  <div class="center" id="home">
+    <div class="dino">🦖</div>
+    <div class="logo">MATH DINO <span>DASH</span></div>
+    <div class="tagline">Run, jump the obstacles, and grab coins. <b>Energy drains as you go</b> — answer math at fuel stops to refill it. Nail the <b>shape jump challenges</b> to leap the gaps. Endless levels, milestones & combos!</div>
+    <div class="picks" id="picks">
+      <button class="pick" data-d="0">CHILL</button>
+      <button class="pick" data-d="1" aria-pressed="true">NORMAL</button>
+      <button class="pick" data-d="2">TURBO</button>
+    </div>
+    <button class="go" id="startBtn">DASH ▶</button>
+    <div style="color:#7e8bb0;font-weight:800;font-size:12.5px;margin-top:14px;">Tap screen / Space / ↑ to jump  ·  double-tap = double jump</div>
+  </div>
+
+  <div class="center hidden" id="over">
+    <div class="dino">😵</div>
+    <div class="logo" style="font-size:40px;">OUT OF <span>ENERGY</span></div>
+    <div class="ostat">
+      <div class="ob"><div class="n" id="oScore">0</div><div class="l">Score</div></div>
+      <div class="ob"><div class="n" id="oDist">0</div><div class="l">Distance</div></div>
+      <div class="ob"><div class="n" id="oLevel">1</div><div class="l">Level</div></div>
+      <div class="ob"><div class="n" id="oCoins">0</div><div class="l">Coins</div></div>
+    </div>
+    <div class="obest" id="oBest"></div>
+    <button class="go" id="againBtn">DASH AGAIN ▶</button>
+    <button class="pick" id="homeBtn" style="margin-top:12px;">Home</button>
+  </div>
+
+  <button class="mute" id="mute">🔊</button>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const cv=$("#cv"), ctx=cv.getContext("2d");
+let DPR=Math.min(2,window.devicePixelRatio||1), W=800, H=560, groundY=0;
+function resize(){ const w=$("#wrap"); W=w.clientWidth; H=w.clientHeight; groundY=H*0.80;
+  cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+window.addEventListener("resize",resize);
+
+/* ---------- rng + questions ---------- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[rnd(0,a.length-1)];
+const sgn=n=>n<0?"(−"+Math.abs(n)+")":String(n);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function opts3(correct,wrongs,fmt){ fmt=fmt||(v=>String(v));
+  const o=[{t:fmt(correct),ok:true}];
+  for(const w of shuffle([...wrongs])){ if(o.length>=3)break; const s=fmt(w); if(!o.some(x=>x.t===s))o.push({t:s,ok:false}); }
+  let k=1; while(o.length<3){ const s=fmt(correct+k); if(!o.some(x=>x.t===s))o.push({t:s,ok:false}); k++; if(k>40)break; }
+  shuffle(o); return {choices:o.map(x=>x.t), correct:o.findIndex(x=>x.ok)};
+}
+function near(ans,extra){ const c=[...(extra||[]),ans+1,ans-1,ans+2,ans-2,ans+3,ans-3,ans+5,ans-5,ans+10,-ans]; const out=[];
+  for(const x of c){ if(out.length>=2)break; if(x!==ans&&!out.includes(x))out.push(x); } let k=4; while(out.length<2){if(!out.includes(ans+k))out.push(ans+k);k++;} return out.slice(0,2); }
+
+const FUEL=[
+  ()=>{const a=rnd(6,19),b=rnd(3,12);return{q:a+" + "+b,ans:a+b,wrongs:near(a+b)};},
+  ()=>{const a=rnd(20,60),b=rnd(5,19);return{q:a+" − "+b,ans:a-b,wrongs:near(a-b)};},
+  ()=>{const a=rnd(3,12),b=rnd(3,12);return{q:a+" × "+b,ans:a*b,wrongs:near(a*b,[a*b+a,a*b-b])};},
+  ()=>{const b=rnd(3,12),ans=rnd(3,12),a=b*ans;return{q:a+" ÷ "+b,ans,wrongs:near(ans)};},
+  ()=>{const a=rnd(2,9),b=rnd(2,9),c=rnd(2,9);return{q:a+" + "+b+" × "+c,ans:a+b*c,wrongs:near(a+b*c,[(a+b)*c])};},
+  ()=>{const p=pick([10,20,25,50]),N=pick([20,40,60,80,120,200]);return{q:p+"% of "+N,ans:Math.round(p/100*N),wrongs:near(Math.round(p/100*N))};},
+  ()=>{const q=pick([2,3,4]),N=q*rnd(2,5),p=rnd(1,q-1<1?1:q-1);return{q:p+"/"+q+" of "+N,ans:Math.round(p/q*N),wrongs:near(Math.round(p/q*N))};},
+  ()=>{const k=pick([2,4,5]),N=pick([2,3,4]);return{q:N+" ÷ 1/"+k,ans:N*k,wrongs:near(N*k)};},
+  ()=>{const a=rnd(-9,9),b=rnd(-9,9);return{q:sgn(a)+" + "+sgn(b),ans:a+b,wrongs:near(a+b,[a-b,-(a+b)])};},
+  ()=>{const n=rnd(3,15);return{q:"| −"+n+" |",ans:n,wrongs:near(n,[-n])};},
+  ()=>{const a=pick([2,3,4,5]),u=rnd(2,6),cost=a*u,b=pick([6,8,10]);return{q:a+" for $"+cost+" → "+b+" for ?",ans:u*b,wrongs:near(u*b),fmt:v=>"$"+v};},
+  ()=>{const x=rnd(2,8),a=rnd(2,5),b=rnd(1,9);return{q:a+"x + "+b+", x="+x,ans:a*x+b,wrongs:near(a*x+b)};},
+  ()=>{const d=[rnd(2,9),rnd(2,9),rnd(2,9),rnd(2,9),rnd(2,9)];const s=d.reduce((p,c)=>p+c,0);return{q:"Mean of "+d.join(", "),ans:Math.round(s/5),wrongs:near(Math.round(s/5))};},
+  ()=>{const d=[rnd(1,9),rnd(10,19),rnd(20,29)];const mx=Math.max(...d),mn=Math.min(...d);return{q:"Range of "+d.join(", "),ans:mx-mn,wrongs:near(mx-mn)};},
+  ()=>{const s=rnd(1,5),st=pick([2,3,4,5]);const nx=s+3*st;return{q:s+", "+(s+st)+", "+(s+2*st)+", ?",ans:nx,wrongs:near(nx,[nx+st,nx-st])};},
+  ()=>{const s=pick([1,2,3]),m=pick([2,3]);const nx=s*m*m*m;return{q:s+", "+(s*m)+", "+(s*m*m)+", ?",ans:nx,wrongs:near(nx,[nx+m,nx-m])};},
+];
+function genFuel(){ const mk=pick(FUEL)(); return {kind:"fuel", q:mk.q, ...opts3(mk.ans,mk.wrongs,mk.fmt)}; }
+
+const SHAPES=[
+  ()=>{const b=rnd(4,14),h=rnd(2,12);return{type:"rectangle",dims:{b,h},q:"Rectangle "+b+" × "+h+". Area?",ans:b*h,wrongs:near(b*h,[2*(b+h),b+h])};},
+  ()=>{let b=rnd(4,14),h=rnd(2,12);if((b*h)%2)h++;return{type:"triangle",dims:{b,h},q:"Triangle base "+b+", height "+h+". Area?",ans:b*h/2,wrongs:near(b*h/2,[b*h,b+h])};},
+  ()=>{const b=rnd(4,12),h=rnd(3,10);return{type:"parallelogram",dims:{b,h},q:"Parallelogram base "+b+", height "+h+". Area?",ans:b*h,wrongs:near(b*h,[b+h,2*(b+h)])};},
+  ()=>{let b1=rnd(3,8),b2=rnd(9,14),h=rnd(2,8);if(((b1+b2)*h)%2)h++;return{type:"trapezoid",dims:{b1,b2,h},q:"Trapezoid bases "+b1+" & "+b2+", height "+h+". Area?",ans:(b1+b2)*h/2,wrongs:near((b1+b2)*h/2,[(b1+b2)*h,b1+b2+h])};},
+  ()=>{const s=rnd(3,11);return{type:"square",dims:{s},q:"Square side "+s+". Area?",ans:s*s,wrongs:near(s*s,[4*s,2*s])};},
+];
+function genShape(){ const mk=pick(SHAPES)(); return {kind:"shape", type:mk.type, dims:mk.dims, q:mk.q, ...opts3(mk.ans,mk.wrongs)}; }
+
+function shapeSVG(type,d){ const c="#ff53d6",f="rgba(255,83,214,.15)",t="#ffd6f4",st='stroke="'+c+'" stroke-width="3" fill="'+f+'"';
+  const lab=(x,y,s)=>'<text x="'+x+'" y="'+y+'" fill="'+t+'" font-size="15" font-family="Fredoka,sans-serif" font-weight="700" text-anchor="middle">'+s+'</text>';
+  if(type==="rectangle")return '<svg width="180" height="120"><rect x="30" y="30" width="120" height="60" '+st+' rx="4"/>'+lab(90,108,d.b)+lab(16,64,d.h)+'</svg>';
+  if(type==="square")return '<svg width="140" height="130"><rect x="35" y="20" width="80" height="80" '+st+' rx="4"/>'+lab(75,118,d.s)+lab(22,64,d.s)+'</svg>';
+  if(type==="triangle")return '<svg width="180" height="130"><polygon points="30,100 150,100 60,25" '+st+'/><line x1="60" y1="25" x2="60" y2="100" stroke="'+c+'" stroke-dasharray="4" stroke-width="2"/>'+lab(90,118,d.b)+lab(48,66,d.h)+'</svg>';
+  if(type==="parallelogram")return '<svg width="190" height="120"><polygon points="45,90 150,90 130,35 25,35" '+st+'/><line x1="70" y1="35" x2="70" y2="90" stroke="'+c+'" stroke-dasharray="4" stroke-width="2"/>'+lab(95,108,d.b)+lab(56,66,d.h)+'</svg>';
+  if(type==="trapezoid")return '<svg width="200" height="120"><polygon points="20,90 180,90 140,35 60,35" '+st+'/>'+lab(100,20,d.b1)+lab(100,108,d.b2)+lab(112,66,d.h)+'</svg>';
+  return "";
+}
+
+/* ---------- audio ---------- */
+let audio=null;
+function initA(){try{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();}catch(e){}}
+function beep(f,d,t,v){if(G.muted||!audio)return;try{const n=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||.09,n);g.gain.exponentialRampToValueAtTime(.0005,n+d);o.connect(g).connect(audio.destination);o.start(n);o.stop(n+d);}catch(e){}}
+const sJump=()=>beep(520,.09,"square",.06);
+const sCoin=()=>beep(1250,.06,"sine",.07);
+const sHit=()=>beep(150,.2,"sawtooth",.1);
+const sGood=()=>{beep(680,.08,"square",.09);setTimeout(()=>beep(1020,.1,"square",.09),70);};
+const sBad=()=>beep(180,.2,"sawtooth",.09);
+const sCheer=()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.16,"triangle",.1),i*90));};
+
+/* ---------- state ---------- */
+const DIFF=[{spd:270,drain:2.0},{spd:320,drain:2.6},{spd:390,drain:3.2}];
+const THEMES=[["#12184a","#243b8f"],["#3a1250","#7a2a86"],["#0d3b3a","#159c86"],["#4a1a10","#c2562a"],["#1a1030","#5b3bd8"]];
+const G={diff:1,run:false,paused:false,speed:0,dist:0,score:0,coins:0,energy:100,level:1,combo:0,bestScore:0,
+  runner:{x:0,y:0,w:40,h:44,vy:0,jumps:0},obs:[],cns:[],gates:[],parts:[],
+  invuln:0,shake:0,t:0,muted:false,nextObs:0,nextCoin:0,nextGate:0,gateToggle:0,milestone:200,levelAt:400,activeGate:null,qTimer:0};
+let raf=0;
+
+/* ---------- spawns ---------- */
+function spawnObs(){ const tall=Math.random()<0.35; const h=tall?rnd(38,54):rnd(22,32), w=rnd(20,32);
+  G.obs.push({x:W+30,w,h,emoji:tall?"🌵":"🪨",hitDone:false}); }
+function spawnCoinArc(){ const n=rnd(3,5), baseY=groundY-rnd(70,150), gap=34;
+  for(let i=0;i<n;i++) G.cns.push({x:W+30+i*gap,y:baseY-Math.sin(i/(n-1)*Math.PI)*36,r:12,got:false}); }
+function spawnGate(kind){ G.gates.push({x:W+40,kind,triggered:false}); }
+
+/* ---------- effects ---------- */
+function burst(x,y,color,n){ for(let i=0;i<(n||14);i++)G.parts.push({x,y,vx:(Math.random()-.5)*260,vy:-Math.random()*260-40,life:.6,color}); }
+function cheer(text,x,y,color){ const e=document.createElement("div"); e.className="cheer"; e.textContent=text;
+  e.style.left=(x||W*0.3)+"px"; e.style.top=(y||H*0.4)+"px"; if(color)e.style.color=color; $("#wrap").appendChild(e); setTimeout(()=>e.remove(),1000); }
+function banner(big,sm){ $("#bBig").textContent=big; $("#bSm").textContent=sm||""; const b=$("#banner"); b.classList.add("show"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("show"),1400); }
+
+/* ---------- core actions ---------- */
+function jump(){ const r=G.runner; if(G.runner.jumps<2){ r.vy=r.jumps===0?-880:-760; r.jumps++; sJump(); } }
+function hit(){ if(G.invuln>0)return; G.energy-=15; G.combo=0; G.invuln=0.9; G.shake=0.35; sHit(); updateHUD();
+  if(G.energy<=0){G.energy=0;gameOver();} }
+
+function openGate(gate){ G.paused=true; G.activeGate=gate; initA();
+  const isShape=gate.kind==="shape"; const data=isShape?genShape():genFuel(); gate.data=data;
+  $("#qpanel").className="qpanel"+(isShape?" shape":"");
+  $("#qkind").textContent=isShape?"🟣 SHAPE JUMP — solve to leap!":"⚡ FUEL STOP — refuel!";
+  $("#qsvg").innerHTML=isShape?shapeSVG(data.type,data.dims):"";
+  $("#qtext").textContent=data.q;
+  const box=$("#opts"); box.innerHTML="";
+  data.choices.forEach((c,i)=>{ const b=document.createElement("button"); b.className="opt"; b.textContent=c; b.onclick=()=>answer(i,b); box.appendChild(b); });
+  G.qTimer=isShape?8:7; $("#qtimerBar").style.width="100%";
+  $("#overlay").classList.add("show");
+}
+function answer(i,btn){ const gate=G.activeGate; if(!gate)return; const data=gate.data; const ok=i===data.correct;
+  if(ok){ btn.classList.add("good"); sGood(); if(gate.kind==="shape"){ G.score+=200; G.combo++; cheer("PERFECT JUMP! +200",W*0.5,H*0.5,"#3ddc84");
+        const r=G.runner; r.vy=-940; r.jumps=1; burst(r.x,r.y,"#ff53d6",20); }
+      else { G.energy=Math.min(100,G.energy+34); G.combo++; G.score+=100*G.combo; cheer("+"+(100*G.combo)+"  x"+G.combo,W*0.5,H*0.5,"#ffd23d"); }
+  } else { btn.classList.add("bad"); sBad(); const gd=$("#opts").children[data.correct]; if(gd)gd.classList.add("good");
+      G.energy-= gate.kind==="shape"?18:12; G.combo=0; G.shake=0.4; cheer("Oops! −energy",W*0.5,H*0.5,"#ff5470"); }
+  setTimeout(()=>{ $("#overlay").classList.remove("show"); G.activeGate=null; G.paused=false;
+    if(G.energy<=0){G.energy=0;gameOver();} else { G.t=performance.now(); updateHUD(); } }, ok?520:820);
+}
+
+/* ---------- loop ---------- */
+function update(dt){
+  G.speed=Math.min(760, DIFF[G.diff].spd + G.level*30 + G.dist*0.02);
+  G.dist+=G.speed*dt*0.05;
+  G.energy-=DIFF[G.diff].drain*dt; if(G.energy<=0){G.energy=0;return gameOver();}
+  if(G.invuln>0)G.invuln-=dt; if(G.shake>0)G.shake-=dt;
+  // physics
+  const r=G.runner; r.vy+=2600*dt; r.y+=r.vy*dt; const floor=groundY-r.h;
+  if(r.y>=floor){r.y=floor;r.vy=0;r.jumps=0;}
+  // spawns by distance
+  if(G.dist>=G.nextObs){ spawnObs(); G.nextObs=G.dist+Math.max(15,rnd(24,42)-G.level); }
+  if(G.dist>=G.nextCoin){ spawnCoinArc(); G.nextCoin=G.dist+rnd(18,30); }
+  if(G.dist>=G.nextGate){ spawnGate(G.gateToggle%2?"shape":"fuel"); G.gateToggle++; G.nextGate=G.dist+rnd(58,84); }
+  // move world
+  const vx=G.speed*dt;
+  for(const o of G.obs){ o.x-=vx; }
+  for(const c of G.cns){ c.x-=vx; }
+  for(const g of G.gates){ g.x-=vx; if(!g.triggered && g.x<=r.x+r.w){ g.triggered=true; openGate(g); } }
+  // collisions
+  for(const o of G.obs){ if(!o.hitDone){ const oy=groundY-o.h;
+    if(r.x+r.w-6>o.x && r.x+6<o.x+o.w && r.y+r.h-4>oy){ o.hitDone=true; hit(); } } }
+  for(const c of G.cns){ if(!c.got){ const dx=(r.x+r.w/2)-c.x, dy=(r.y+r.h/2)-c.y; if(dx*dx+dy*dy<(c.r+20)*(c.r+20)){ c.got=true; G.coins++; G.score+=50; sCoin(); burst(c.x,c.y,"#ffd23d",8); } } }
+  // cull
+  G.obs=G.obs.filter(o=>o.x>-60); G.cns=G.cns.filter(c=>c.x>-40&&!c.got); G.gates=G.gates.filter(g=>g.x>-60);
+  // particles
+  for(const p of G.parts){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=900*dt; p.life-=dt; } G.parts=G.parts.filter(p=>p.life>0);
+  // milestone + level
+  if(G.dist>=G.milestone){ G.score+=500; G.energy=Math.min(100,G.energy+12); banner("MILESTONE!","+500 bonus"); cheer("MILESTONE! +500",W*0.5,H*0.35,"#ffd23d"); sCheer(); burst(r.x,r.y,"#ffd23d",22); G.milestone+=200; }
+  if(G.dist>=G.levelAt){ G.level++; banner("LEVEL "+G.level,"Speed up! New zone"); sCheer(); G.levelAt+=400; applyTheme(); }
+  updateHUD();
+}
+function updateHUD(){ $("#score").textContent=G.score; $("#coins").textContent=G.coins; $("#dist").textContent=Math.floor(G.dist);
+  $("#level").textContent=G.level; const e=Math.max(0,Math.min(100,G.energy));
+  $("#efill").style.width=e+"%"; $("#ePct").textContent=Math.round(e)+"%";
+  $("#efill").style.background= e>50?"linear-gradient(90deg,#3ddc84,#b6ff3d)":e>25?"linear-gradient(90deg,#ffb23c,#ffd23d)":"linear-gradient(90deg,#ff5470,#ff8a5a)"; }
+
+let theme=THEMES[0];
+function applyTheme(){ theme=THEMES[(G.level-1)%THEMES.length]; }
+
+/* ---------- render ---------- */
+function render(){
+  ctx.save();
+  if(G.shake>0){ ctx.translate((Math.random()-.5)*10,(Math.random()-.5)*10); }
+  // sky
+  const grd=ctx.createLinearGradient(0,0,0,H); grd.addColorStop(0,theme[0]); grd.addColorStop(1,"#0a0e1f"); ctx.fillStyle=grd; ctx.fillRect(0,0,W,H);
+  // parallax hills
+  ctx.fillStyle=theme[1]; ctx.globalAlpha=.5;
+  const off=(G.dist*4)%240;
+  for(let i=-1;i<W/240+1;i++){ ctx.beginPath(); ctx.arc(i*240-off+120,groundY,150,Math.PI,0); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // ground
+  ctx.fillStyle="#0c1024"; ctx.fillRect(0,groundY,W,H-groundY);
+  ctx.strokeStyle=theme[1]; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,groundY); ctx.lineTo(W,groundY); ctx.stroke();
+  // dashes on ground
+  ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.lineWidth=4;
+  for(let x=-(G.dist*10)%80;x<W;x+=80){ ctx.beginPath(); ctx.moveTo(x,groundY+22); ctx.lineTo(x+30,groundY+22); ctx.stroke(); }
+  // coins
+  ctx.font="24px serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  for(const c of G.cns) if(!c.got) ctx.fillText("🪙",c.x,c.y);
+  // obstacles
+  ctx.font="30px serif";
+  for(const o of G.obs){ ctx.fillText(o.emoji,o.x+o.w/2,groundY-o.h/2-2); }
+  // gates (approaching marker)
+  for(const g of G.gates){ ctx.globalAlpha=.9; ctx.fillStyle=g.kind==="shape"?"#ff53d6":"#22e6ff";
+    ctx.fillRect(g.x,groundY-150,5,150); ctx.font="22px serif"; ctx.fillText(g.kind==="shape"?"🟣":"⚡",g.x+2,groundY-160); ctx.globalAlpha=1; }
+  // runner
+  const r=G.runner; if(!(G.invuln>0 && Math.floor(G.t/80)%2)){ ctx.font="38px serif"; ctx.fillText("🦖",r.x+r.w/2,r.y+r.h/2); }
+  // particles
+  for(const p of G.parts){ ctx.globalAlpha=Math.max(0,p.life/0.6); ctx.fillStyle=p.color; ctx.fillRect(p.x,p.y,5,5); } ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+function loop(now){ if(!G.run)return; const dt=Math.min(0.05,(now-G.t)/1000); G.t=now;
+  if(!G.paused){ update(dt); } render(); if(G.run) raf=requestAnimationFrame(loop); }
+
+/* ---------- flow ---------- */
+function start(){ initA(); resize();
+  Object.assign(G,{run:true,paused:false,speed:DIFF[G.diff].spd,dist:0,score:0,coins:0,energy:100,level:1,combo:0,
+    obs:[],cns:[],gates:[],parts:[],invuln:0,shake:0,nextObs:20,nextCoin:16,nextGate:40,gateToggle:0,milestone:200,levelAt:400,activeGate:null});
+  G.runner={x:W*0.16,y:groundY-44,w:40,h:44,vy:0,jumps:0};
+  applyTheme(); updateHUD(); $("#home").classList.add("hidden"); $("#over").classList.add("hidden"); $("#overlay").classList.remove("show");
+  G.t=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+}
+function gameOver(){ if(!G.run)return; G.run=false; cancelAnimationFrame(raf); sBad(); G.bestScore=Math.max(G.bestScore,G.score);
+  $("#oScore").textContent=G.score; $("#oDist").textContent=Math.floor(G.dist); $("#oLevel").textContent=G.level; $("#oCoins").textContent=G.coins;
+  $("#oBest").textContent="🏆 BEST: "+G.bestScore; $("#over").classList.remove("hidden"); }
+
+/* ---------- input ---------- */
+$("#tap").addEventListener("pointerdown",()=>{ if(G.run&&!G.paused)jump(); });
+document.addEventListener("keydown",e=>{ if((e.key===" "||e.key==="ArrowUp")&&G.run&&!G.paused){e.preventDefault();jump();} });
+$("#picks").addEventListener("click",e=>{const b=e.target.closest(".pick");if(!b)return;G.diff=+b.dataset.d;[...$("#picks").children].forEach(c=>c.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");});
+$("#startBtn").onclick=start; $("#againBtn").onclick=start; $("#homeBtn").onclick=()=>{$("#over").classList.add("hidden");$("#home").classList.remove("hidden");};
+$("#mute").onclick=()=>{initA();G.muted=!G.muted;$("#mute").textContent=G.muted?"🔇":"🔊";};
+resize();
+</script>
+</body>
+</html>
