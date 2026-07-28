@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Pricing | Intellikids Academy – Affordable Online Tuition for Kids Worldwide</title>
-<meta name="description" content="Simple, transparent pricing for live online tuition. 1-on-1 from ₹1,825/class · NZ$38 · A$34 · $22 USD · AED 81 · CA$30 · COP$88,000. No subscriptions, no lock-ins. Serving students in New Zealand, Australia, USA, UAE, India, Canada, Colombia & globally. Free demo always included!"/>
-<meta name="keywords" content="online tuition fees, online class price, affordable online tuition, intellikids pricing, 1 on 1 online classes cost, online tuition NZD New Zealand, online tuition AUD Australia, online tuition USD USA, online tuition AED UAE Dubai, online tuition CAD Canada, online tuition COP Colombia, cheap online tuition for kids, best online tutoring price globally"/>
+<title>Pricing | Intellikids Academy – Affordable Online Tutoring for Kids Worldwide</title>
+<meta name="description" content="Simple, transparent pricing for live online tutoring. 1-on-1 from ₹1,825/class · NZ$38 · A$34 · $22 USD · AED 81 · CA$30 · COP$88,000. No subscriptions, no lock-ins. Serving students in New Zealand, Australia, USA, UAE, India, Canada, Colombia & globally. Free demo always included!"/>
+<meta name="keywords" content="online tutoring fees, online class price, affordable online tutoring, intellikids pricing, 1 on 1 online classes cost, online tutoring NZD New Zealand, online tutoring AUD Australia, online tutoring USD USA, online tutoring AED UAE Dubai, online tutoring CAD Canada, online tutoring COP Colombia, cheap online tutoring for kids, best online tutoring price globally"/>
 <meta name="robots" content="index, follow"/>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18171441020"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','AW-18171441020');</script>
@@ -51,6 +51,23 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
 .footer-bottom{border-top:1px solid #333;padding-top:24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;}
 .wa-float{position:fixed;bottom:28px;right:28px;z-index:400;width:56px;height:56px;background:#25D366;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;box-shadow:0 6px 20px rgba(37,211,102,.4);transition:transform .2s;}
 .wa-float:hover{transform:scale(1.1);}
+
+/* ── MOBILE ─────────────────────────────────────────────── */
+html,body{overflow-x:hidden;max-width:100%;}
+img,canvas,svg,video{max-width:100%;height:auto;}
+@media(max-width:640px){
+  h1{font-size:28px !important;line-height:1.18 !important;}
+  h2{font-size:23px !important;}
+  [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important;}
+  .two{grid-template-columns:1fr !important;}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .btn,button,select,input,textarea{min-height:44px;}
+  input,select,textarea{font-size:16px !important;}
+  .card{padding:22px !important;}
+  .footer-grid{grid-template-columns:1fr !important;gap:24px;}
+}
+@media(max-width:400px){ h1{font-size:24px !important;} }
+@media(prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important;} }
 </style>
 </head>
 <body>
@@ -180,13 +197,13 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
       </div>
       <div>
         <div style="font-weight:800;font-size:15px;color:#fff;margin-bottom:16px;">Contact</div>
-        <div style="font-size:13px;color:#888;margin-bottom:10px;font-weight:600;">📧 hello@intellikidsacademy.in</div>
+        <div style="font-size:13px;color:#888;margin-bottom:10px;font-weight:600;">📧 hello@intellikidsacademy.com</div>
         <div style="font-size:13px;color:#888;margin-bottom:10px;font-weight:600;">📞 +91 8796502497</div>
         <div style="font-size:13px;color:#888;font-weight:600;margin-top:16px;">🌐 intellikidsacademy.com</div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span style="font-size:13px;color:#555;font-weight:600;">© 2026 Intellikids Academy · Made with ❤️ for curious kids</span>
+      <span style="font-size:13px;color:#555;font-weight:600;">© 2026 Intellikids Academy · <a href="privacy.html" style="color:#888;">Privacy Policy</a> · Made with ❤️ for curious kids</span>
       <span style="font-size:13px;color:#555;font-weight:600;">Grades 3–12 · Personalised · Live · Fun</span>
     </div>
   </div>
@@ -255,7 +272,7 @@ function renderPricingCards(){
         <div style="border-top:1.5px dashed #f0f0f0;padding-top:16px;margin-bottom:20px;display:flex;flex-direction:column;gap:8px;">
           <div style="font-size:13px;font-weight:700;color:#555;">✅ ${p.classes} live sessions</div>
           <div style="font-size:13px;font-weight:700;color:#555;">✅ Personalised curriculum</div>
-          <div style="font-size:13px;font-weight:700;color:#555;">✅ Intel-certified teacher</div>
+          <div style="font-size:13px;font-weight:700;color:#555;">✅ Background-checked subject specialist</div>
           <div style="font-size:13px;font-weight:700;color:#555;">✅ Auto Google Meet link</div>
           ${p.classes>=16?'<div style="font-size:13px;font-weight:700;color:#555;">✅ Priority scheduling</div>':''}
           ${p.classes>=32?'<div style="font-size:13px;font-weight:700;color:#555;">✅ Dedicated support</div>':''}
