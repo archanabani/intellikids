@@ -15,6 +15,34 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'AW-18171441020');
+
+  /* ─────────────────────────────────────────────────────────────────
+     ⚠️ ACTION REQUIRED — CONVERSION TRACKING WAS BROKEN
+     The old code sent 'AW-18171441020/demo_booking'. Google Ads
+     conversion labels are generated alphanumeric strings such as
+     'AbC-D_efG-h12_34-Cg' — 'demo_booking' is not one, so Google
+     recorded ZERO conversions no matter how many forms were filled.
+
+     To fix: Google Ads → Goals → Conversions → create/open your
+     "Demo Booking" action → Tag setup → "Use Google Tag Manager"
+     → copy the Conversion Label → paste it below.
+  ───────────────────────────────────────────────────────────────── */
+  var GADS_CONVERSION_LABEL = 'PASTE_YOUR_CONVERSION_LABEL_HERE';
+
+  function trackDemoLead(value, currency){
+    if (GADS_CONVERSION_LABEL === 'PASTE_YOUR_CONVERSION_LABEL_HERE') {
+      console.warn('[Intellikids] Conversion NOT sent — paste your Google Ads conversion label.');
+      return;
+    }
+    if (typeof gtag === 'undefined') return;
+    gtag('event', 'conversion', {
+      send_to: 'AW-18171441020/' + GADS_CONVERSION_LABEL,
+      value: value || 1.0,
+      currency: currency || 'USD'
+    });
+  }
+  /* Meta Pixel — paste your Pixel ID to enable, then Lead fires with the above */
+  function trackMetaLead(){ if (typeof fbq !== 'undefined') fbq('track', 'Lead'); }
 </script>
   
 <!-- Firebase -->
@@ -115,6 +143,23 @@ textarea{resize:vertical;min-height:80px;}
 /* ── LOADER ── */
 .loader{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:8px;}
 @keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── MOBILE ─────────────────────────────────────────────── */
+html,body{overflow-x:hidden;max-width:100%;}
+img,canvas,svg,video{max-width:100%;height:auto;}
+@media(max-width:640px){
+  h1{font-size:28px !important;line-height:1.18 !important;}
+  h2{font-size:23px !important;}
+  [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important;}
+  .two{grid-template-columns:1fr !important;}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .btn,button,select,input,textarea{min-height:44px;}
+  input,select,textarea{font-size:16px !important;}
+  .card{padding:22px !important;}
+  .footer-grid{grid-template-columns:1fr !important;gap:24px;}
+}
+@media(max-width:400px){ h1{font-size:24px !important;} }
+@media(prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important;} }
 </style>
 </head>
 <body>
@@ -138,7 +183,7 @@ textarea{resize:vertical;min-height:80px;}
     <h1>Book Your <span>Free Demo Class</span> 🎯</h1>
     <p>You pick the topic. We bring the magic. See the Intellikids difference before committing to anything.</p>
     <div class="trust-row">
-      <div class="trust-badge">🏅 Intel-Certified Teachers</div>
+      <div class="trust-badge">🛡️ Background-Checked Teachers</div>
       <div class="trust-badge">🧬 Personalised Curriculum</div>
       <div class="trust-badge">📅 Flexible Scheduling</div>
     </div>
@@ -164,7 +209,7 @@ textarea{resize:vertical;min-height:80px;}
     <div class="side-col">
       <div class="side-card">
         <h3>What you get 📦</h3>
-        <div class="usp-item"><div class="usp-dot" style="background:#FF6B6B;"></div>1-on-1 live session with an Intel-certified teacher</div>
+        <div class="usp-item"><div class="usp-dot" style="background:#FF6B6B;"></div>1-on-1 live session with a background-checked subject specialist</div>
         <div class="usp-item"><div class="usp-dot" style="background:#6C63FF;"></div>You choose the topic for the demo</div>
         <div class="usp-item"><div class="usp-dot" style="background:#FF9F43;"></div>Curriculum personalised to your child's pace</div>
         <div class="usp-item"><div class="usp-dot" style="background:#1DD1A1;"></div>Zero pressure — no obligation to buy</div>
@@ -178,7 +223,7 @@ textarea{resize:vertical;min-height:80px;}
           <div class="info-icon" style="background:#FFF0F0;">📞</div>
           <div>
             <div class="info-label">Call / WhatsApp</div>
-            <div class="info-val">+91 8796502497<br/>+91 8882905957</div>
+            <div class="info-val">🇮🇳 +91 8796502497<br/>🇮🇳 +91 8882905957</div>
           </div>
         </div>
         <div class="info-item">
@@ -192,7 +237,7 @@ textarea{resize:vertical;min-height:80px;}
           <div class="info-icon" style="background:#E8FFF8;">⏰</div>
           <div>
             <div class="info-label">Support Hours</div>
-            <div class="info-val">Mon–Sat: 9 AM – 9 PM IST<br/>Sunday: 10 AM – 6 PM IST</div>
+            <div class="info-val">🇺🇸 US &amp; Canada: Sat &amp; Sun, 8 AM – 12 PM ET<br/>🇮🇳 India &amp; Asia: Mon – Sat, 9 AM – 9 PM IST</div>
           </div>
         </div>
       </div>
@@ -221,7 +266,7 @@ textarea{resize:vertical;min-height:80px;}
         <div class="half">
           <div class="form-group">
             <label>WhatsApp Number <span class="req">*</span></label>
-            <input type="tel" id="f-phone" placeholder="+91 98765 43210"/>
+            <input type="tel" id="f-phone" placeholder="e.g. (555) 123-4567 or +91 98765 43210"/>
             <div class="form-error" id="err-phone">Please enter a valid number</div>
           </div>
           <div class="form-group">
@@ -265,11 +310,14 @@ textarea{resize:vertical;min-height:80px;}
           <div class="form-group">
             <label>Country / Time Zone</label>
             <select id="f-country">
-              <option value="India (IST)">🇮🇳 India (IST)</option>
-              <option value="UAE (GST)">🇦🇪 UAE (GST)</option>
-              <option value="UK (GMT/BST)">🇬🇧 UK (GMT/BST)</option>
-              <option value="USA (EST/PST)">🇺🇸 USA (EST/PST)</option>
+              <option value="USA (Eastern ET)">🇺🇸 USA — Eastern (New York, Atlanta, NJ)</option>
+              <option value="USA (Central CT)">🇺🇸 USA — Central (Chicago, Dallas, Houston)</option>
+              <option value="USA (Mountain MT)">🇺🇸 USA — Mountain (Denver, Phoenix)</option>
+              <option value="USA (Pacific PT)">🇺🇸 USA — Pacific (California, Seattle)</option>
               <option value="Canada">🇨🇦 Canada</option>
+              <option value="UK (GMT/BST)">🇬🇧 UK (GMT/BST)</option>
+              <option value="UAE (GST)">🇦🇪 UAE (GST)</option>
+              <option value="India (IST)">🇮🇳 India (IST)</option>
               <option value="Other">🌍 Other</option>
             </select>
           </div>
@@ -416,9 +464,8 @@ async function submitForm(e) {
   try {
     await db.collection('demo_bookings').add(data);
     // Track Google Ads conversion
-    if(typeof gtag !== 'undefined'){
-      gtag('event','conversion',{send_to:'AW-18171441020/demo_booking',value:1.0,currency:'INR'});
-    }
+    trackDemoLead(1.0, data.country && data.country.indexOf('USA')===0 ? 'USD' : 'INR');
+    trackMetaLead();
     showSuccess();
   } catch(err) {
     console.error('Firestore write error:', err);
@@ -446,7 +493,7 @@ async function submitForm(e) {
         style="display:inline-block;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;padding:12px 24px;border-radius:50px;font-weight:900;font-size:14px;text-decoration:none;margin-top:4px;">
         💬 WhatsApp Us Directly →
       </a>
-      <div style="font-size:12px;color:#888;margin-top:8px;font-weight:600;">+91 87965 02497 · We respond within 2 hours</div>`;
+      <div style="font-size:12px;color:#888;margin-top:8px;font-weight:600;">+91 87965 02497 · US &amp; Canada: reply next US morning</div>`;
     banner.scrollIntoView({behavior:'smooth',block:'center'});
   }
 }
