@@ -55,7 +55,7 @@
     "logo": "https://intellikidsacademy.com/og-image.jpg",
     "description": "Best online classes for kids – live 1-on-1 and group tutoring for Grades 3–12.",
     "email": "hello@intellikidsacademy.in",
-    "telephone": ["+1-XXX-XXX-XXXX", "+91-8796502497", "+91-8882905957"],
+    "telephone": ["+91-8796502497", "+91-8882905957"],
     "areaServed": ["IN","NZ","US","AE","AU","CA","DE","GB","CO"],
     "numberOfEmployees": {"@type":"QuantitativeValue","value":"10"},
     "foundingDate": "2022",
@@ -131,6 +131,23 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
 @keyframes fade-up{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
 .fade-up{animation:fade-up .6s ease both;}
 @media(max-width:600px){.sec{padding:60px 16px;}}
+
+/* ── MOBILE ─────────────────────────────────────────────── */
+html,body{overflow-x:hidden;max-width:100%;}
+img,canvas,svg,video{max-width:100%;height:auto;}
+@media(max-width:640px){
+  h1{font-size:28px !important;line-height:1.18 !important;}
+  h2{font-size:23px !important;}
+  [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important;}
+  .two{grid-template-columns:1fr !important;}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .btn,button,select,input,textarea{min-height:44px;}
+  input,select,textarea{font-size:16px !important;}
+  .card{padding:22px !important;}
+  .footer-grid{grid-template-columns:1fr !important;gap:24px;}
+}
+@media(max-width:400px){ h1{font-size:24px !important;} }
+@media(prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important;} }
 </style>
 </head>
 <body>
@@ -334,7 +351,6 @@ footer{background:#1a1a2e;color:#ccc;padding:60px 24px 28px;}
       <div>
         <div style="font-weight:800;font-size:15px;color:#fff;margin-bottom:16px;">Contact</div>
         <div style="font-size:13px;color:#888;margin-bottom:10px;font-weight:600;">📧 hello@intellikidsacademy.com</div>
-        //<div style="font-size:13px;color:#888;margin-bottom:10px;font-weight:600;">🇺🇸 +1  <span style="color:#FF9F43;"></span></div>
         <div style="font-size:13px;color:#888;margin-bottom:10px;font-weight:600;">🇮🇳 +91 8796502497</div>
         <div style="font-size:13px;color:#888;margin-bottom:10px;font-weight:600;">🇮🇳 +91 8882905957</div>
         <div style="font-size:13px;color:#888;font-weight:600;margin-top:16px;">🌐 intellikidsacademy.com</div>
