@@ -1,0 +1,4 @@
+Put the teacher photos in this folder with exactly these names (small letters, .jpg):
+  archana.jpg   anju.jpg   soumya.jpg
+Square photos work best, about 600 x 600, face in the centre.
+Until a photo is here, the page shows the teacher's initials.

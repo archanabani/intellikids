@@ -98,6 +98,7 @@ textarea{resize:vertical;min-height:80px;}
 .foot{text-align:center;padding:16px;font-size:12px;color:#aaa;font-weight:600;}
 .foot a{color:#E91E8C;font-weight:700;text-decoration:none;}
 </style>
+<script src="intellikids.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -116,16 +117,16 @@ textarea{resize:vertical;min-height:80px;}
     <div style="font-size:9px;font-weight:800;letter-spacing:2px;color:rgba(255,255,255,.8);margin-bottom:8px;">WHERE CURIOUS KIDS GROW</div>
     <div class="hero-title">Hello Little Star! 🌟<br/>Let's Learn Something Fun!</div>
     <div class="hero-sub">Tell us a little about your child and we will set up<br/>a <strong>FREE fun learning session</strong> just for them!</div>
-    <div class="age-badge">👶 For children aged 3 – 8 years (Nursery to Grade 2)</div>
+    <div class="age-badge">👶 For children aged 3 – 8 years (Nursery to Grade 3)</div>
   </div>
 
   <!-- SUCCESS SCREEN -->
   <div class="success" id="success-screen">
     <div class="success-anim">🎉</div>
     <h2>Yay! You're all set!</h2>
-    <p>Thank you so much! Our team will call you within <strong>2 hours</strong> to confirm your little star's FREE learning session. Get ready for the fun! 🚀</p>
-    <a href="https://intellikidsacademy.in" class="home-btn" id="home-btn">← Back to Intellikids</a>
-    <div class="count-txt">Redirecting in <span id="count">10</span>s…</div>
+    <p>Thank you so much! We'll call or WhatsApp you <strong data-ika="reply">as soon as our team is online</strong> to confirm your little star's FREE learning session. 🚀</p>
+    <a id="wa-btn" target="_blank" rel="noopener" style="display:inline-block;background:#128C7E;color:#fff;padding:14px 30px;border-radius:50px;font-weight:900;font-size:15px;text-decoration:none;margin-bottom:14px;">💬 Send these details on WhatsApp</a><br/>
+    <a href="index.html" class="home-btn" id="home-btn">← Back to Intellikids</a>
   </div>
 
   <!-- FORM -->
@@ -139,7 +140,7 @@ textarea{resize:vertical;min-height:80px;}
       </div>
 
       <div class="form-group">
-        <label>Your Child's Name <span class="req">*</span></label>
+        <label>Your Child's First Name <span class="req">*</span></label>
         <input type="text" id="f-child" placeholder="e.g. Aarav, Ananya, Zara…"/>
         <div class="form-error" id="err-child">Please enter your child's name</div>
       </div>
@@ -212,7 +213,7 @@ textarea{resize:vertical;min-height:80px;}
       <div class="half">
         <div class="form-group">
           <label>WhatsApp Number <span class="req">*</span></label>
-          <input type="tel" id="f-phone" placeholder="+91 98765 43210"/>
+          <input type="tel" id="f-phone" data-ika-dial autocomplete="tel" placeholder="Include your country code"/>
           <div class="form-error" id="err-phone">Please enter a valid number</div>
         </div>
         <div class="form-group">
@@ -223,19 +224,36 @@ textarea{resize:vertical;min-height:80px;}
       </div>
 
       <div class="form-group">
-        <label>Country / Time Zone</label>
-        <select id="f-country">
-          <option value="India (IST)">🇮🇳 India (IST)</option>
-          <option value="UAE (GST)">🇦🇪 UAE (GST)</option>
-          <option value="UK (GMT/BST)">🇬🇧 UK (GMT/BST)</option>
-          <option value="USA (EST/PST)">🇺🇸 USA (EST/PST)</option>
+        <label>Country <span class="req">*</span></label>
+        <select id="f-country" data-ika-country>
+          <option value="">Select your country</option>
+          <option value="UAE">🇦🇪 UAE</option>
+          <option value="Australia">🇦🇺 Australia</option>
+          <option value="New Zealand">🇳🇿 New Zealand</option>
+          <option value="UK">🇬🇧 UK</option>
+          <option value="Singapore">🇸🇬 Singapore</option>
+          <option value="USA (Eastern ET)">🇺🇸 USA, Eastern (New York, New Jersey, Atlanta)</option>
+          <option value="USA (Central CT)">🇺🇸 USA, Central (Chicago, Dallas, Houston)</option>
+          <option value="USA (Mountain MT)">🇺🇸 USA, Mountain (Denver, Phoenix)</option>
+          <option value="USA (Pacific PT)">🇺🇸 USA, Pacific (California, Seattle)</option>
+          <option value="USA (Alaska / Hawaii)">🇺🇸 USA, Alaska / Hawaii</option>
           <option value="Canada">🇨🇦 Canada</option>
+          <option value="Saudi Arabia">🇸🇦 Saudi Arabia</option>
+          <option value="Qatar">🇶🇦 Qatar</option>
+          <option value="Kuwait">🇰🇼 Kuwait</option>
+          <option value="Oman">🇴🇲 Oman</option>
+          <option value="Bahrain">🇧🇭 Bahrain</option>
+          <option value="Germany">🇩🇪 Germany</option>
+          <option value="Other Europe">🇪🇺 Other Europe</option>
+          <option value="India">🇮🇳 India</option>
+          <option value="Colombia">🇨🇴 Colombia</option>
           <option value="Other">🌍 Other</option>
         </select>
+        <div class="form-error" id="err-country">Please select your country</div>
       </div>
 
       <div class="form-group">
-        <label>Best time to call your child? 📞</label>
+        <label>Best time to call you? 📞</label>
         <div class="radio-row" id="time-row">
           <div class="radio-opt" onclick="selectTime(this)" data-time="Morning (9–12 PM)">
             <input type="radio" name="pref-time"/><span>🌅 Morning</span>
@@ -261,7 +279,7 @@ textarea{resize:vertical;min-height:80px;}
     <!-- PRIVACY + SUBMIT -->
     <div style="text-align:center;margin-bottom:12px;">
       <div style="display:inline-flex;align-items:center;gap:8px;background:#E8FFF8;border-radius:50px;padding:8px 18px;font-size:12px;font-weight:700;color:#00B894;">
-        🔒 Your details are safe. We never share your information.
+        🔒 Used only to arrange classes. <a href="privacy.html" style="color:#00796B;">Privacy policy</a>
       </div>
     </div>
 
@@ -270,15 +288,15 @@ textarea{resize:vertical;min-height:80px;}
     </button>
 
     <p style="text-align:center;font-size:12px;color:#aaa;font-weight:600;margin-top:14px;">
-      We'll call you within 2 hours to set up the session 🎉
+      We'll reply <span data-ika="reply">as soon as our team is online</span>.
     </p>
 
   </div><!-- /form-section -->
 
   <div class="foot">
-    © 2025 Intellikids Academy &nbsp;·&nbsp;
-    <a href="https://intellikidsacademy.in">intellikidsacademy.in</a> &nbsp;·&nbsp;
-    hello@intellikidsacademy.in
+    © 2027 Intellikids Academy &nbsp;·&nbsp;
+    <a href="index.html">intellikidsacademy.com</a> &nbsp;·&nbsp;
+    hello@intellikidsacademy.com
   </div>
 </div>
 
@@ -293,7 +311,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-const RETURN_URL = 'https://intellikidsacademy.in';
+const RETURN_URL = 'index.html';
 
 let selectedAge = '';
 const selectedInterests = new Set();
@@ -326,6 +344,7 @@ async function submitForm() {
     ['f-parent', 'err-parent', v => v.trim().length > 1],
     ['f-phone',  'err-phone',  v => v.trim().length > 6],
     ['f-email',  'err-email',  v => /\S+@\S+\.\S+/.test(v)],
+    ['f-country','err-country',v => v !== ''],
   ];
   required.forEach(([id, errId, fn]) => {
     const el = document.getElementById(id);
@@ -348,6 +367,9 @@ async function submitForm() {
 
   const data = {
     formType:      'little-stars-early-learners',
+    studentName:   document.getElementById('f-child').value.trim(),
+    grade:         selectedAge,
+    subject:       'Early Learning',
     childName:     document.getElementById('f-child').value.trim(),
     childAge:      selectedAge,
     interests:     Array.from(selectedInterests).join(', ') || 'Not specified',
@@ -361,13 +383,23 @@ async function submitForm() {
     submittedAt:   firebase.firestore.FieldValue.serverTimestamp(),
   };
 
+  const waText = IKA.waLink(IKA.waMessage("Hi Intellikids! I've just booked a Little Stars session on your website.", [
+    ['Parent', data.parentName], ['Child', data.childName], ['Age', data.childAge], ['Country', data.country],
+    ['Loves', data.interests], ['Best time', data.preferredTime], ['Message', data.message]]));
+
   try {
-    await db.collection('demo_bookings').add(data);
+    await IKA.saveLead(db, 'demo_bookings', data, 'little-stars');
+    document.getElementById('wa-btn').href = waText;
   } catch(e) {
-    // Save locally as fallback
-    const p = JSON.parse(localStorage.getItem('pending_ls') || '[]');
-    p.push({...data, submittedAt: new Date().toISOString()});
-    localStorage.setItem('pending_ls', JSON.stringify(p));
+    /* Never show "booked" for a form nobody received */
+    console.error(e);
+    btn.disabled = false; btn.innerHTML = 'Book My Child\'s FREE Session 🚀';
+    let f = document.getElementById('send-fail');
+    if(!f){ f=document.createElement('div'); f.id='send-fail'; btn.insertAdjacentElement('afterend', f); }
+    f.style.cssText='background:#FFF0F0;border:2px solid #FF6B6B;border-radius:14px;padding:16px;margin-top:16px;text-align:center;font-weight:800;font-size:14px;color:#B3261E;';
+    f.innerHTML='That didn\'t send. Please check your internet and try again, or <a target="_blank" rel="noopener" style="color:#128C7E;">send it on WhatsApp</a>.';
+    f.querySelector('a').href = waText;
+    return;
   }
 
   document.getElementById('form-section').style.display = 'none';
@@ -375,12 +407,6 @@ async function submitForm() {
   s.style.display = 'block';
   s.scrollIntoView({behavior:'smooth'});
 
-  let n = 10;
-  const countEl = document.getElementById('count');
-  const timer = setInterval(() => {
-    n--; countEl.textContent = n;
-    if (n <= 0) { clearInterval(timer); window.location.href = RETURN_URL; }
-  }, 1000);
 }
 
 document.getElementById('home-btn').href = RETURN_URL;
