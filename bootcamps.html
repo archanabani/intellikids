@@ -80,6 +80,11 @@ img,canvas,svg,video{max-width:100%;height:auto;}
 .bc-row p{font-size:16px;font-weight:600;color:#4A4757;line-height:1.65;}.bc-row .d{font-size:14.5px;font-weight:800;color:#2b2933;margin-top:8px;}
 .bc-dark{background:linear-gradient(135deg,#1a1a2e,#2d1b69);}.bc-dark h2,.bc-dark h3{color:#fff;}.bc-dark p,.bc-dark .bc-lede{color:#E4E1EC;}.bc-dark .bc-row{border-color:rgba(255,255,255,.2);}.bc-dark .g,.bc-dark .d{color:var(--ika-s);}
 .bc .btn{white-space:nowrap;}
+.cal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 48px;margin-top:30px;}
+.cal h3{font-size:24px;color:#1a1a2e;margin-bottom:6px;}.cal ul{list-style:none;}
+.cal li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:14px;padding:12px 0;border-top:2px solid var(--ika-t);font-size:15px;font-weight:600;color:#4A4757;line-height:1.45;}
+.cal li b{color:#1a1a2e;font-weight:800;}
+@media(max-width:800px){.cal{grid-template-columns:1fr;}.cal li{grid-template-columns:1fr;gap:2px;}}
 @media(max-width:800px){.bc{padding:46px 18px;}.bc-row{grid-template-columns:1fr;gap:12px;}.bc-row .btn{justify-self:start;}}
 </style>
 </head>
@@ -116,18 +121,22 @@ img,canvas,svg,video{max-width:100%;height:auto;}
   </div>
 </nav>
 
-<div class="bc-hero"><h1>Bootcamps and <span style="color:#FF6B6B;">marathons</span></h1><p>Live online programmes in Maths and Computers, for holidays and the weeks before a new class begins.</p></div>
+<div class="bc-hero"><h1>Bootcamps and <span style="color:#FF6B6B;">marathons</span></h1><p>Live online programmes in Maths and Computers, timed for the school holidays where you live.</p></div>
 <div class="bc" id="bootcamps"><div class="section" style="padding:0;">
-    <h2>Bootcamps</h2><p class="bc-lede">A few focused sessions on one topic. Your child finishes with something to show you.</p>
-    <div class="bc-row"><div><h3>AI Bootcamp</h3><div class="g">Grades 5–12</div></div><div><p>Train a model to recognise pictures, build a simple chatbot, and talk about what AI gets wrong.</p><div class="d" data-ika-date="ai">Next dates coming soon. Join the list to hear first.</div></div><a class="btn btn-main" href="book-demo.html?subject=AI%20Bootcamp">Save a place</a></div>
-    <div class="bc-row"><div><h3>Python and ChatGPT Bootcamp</h3><div class="g">Grades 6–12</div></div><div><p>Learn the basics of Python, then use AI tools the right way to build and fix a small app.</p><div class="d" data-ika-date="python">Next dates coming soon. Join the list to hear first.</div></div><a class="btn btn-main" href="book-demo.html?subject=Python%20and%20ChatGPT%20Bootcamp">Save a place</a></div>
-    <div class="bc-row"><div><h3>Website Bootcamp</h3><div class="g">Grades 5–12</div></div><div><p>Plan, design and publish a real website your child can send to grandparents.</p><div class="d" data-ika-date="web">Next dates coming soon. Join the list to hear first.</div></div><a class="btn btn-main" href="book-demo.html?subject=Website%20Bootcamp">Save a place</a></div>
-    <div class="bc-row"><div><h3>Maths Ready Bootcamp</h3><div class="g">Grades 3–10</div></div><div><p>Go back over the topics that caused trouble last year, so the new class starts on firm ground.</p><div class="d" data-ika-date="maths">Next dates coming soon. Join the list to hear first.</div></div><a class="btn btn-main" href="book-demo.html?subject=Maths%20Ready%20Bootcamp">Save a place</a></div>
+    <h2>Bootcamps</h2><p class="bc-lede">Five days, Monday to Friday, on one topic. Your child finishes with something to show you.</p>
+    <div class="bc-row"><div><h3>AI Bootcamp</h3><div class="g">Grades 5–12</div></div><div><p>Train a model to recognise pictures, build a simple chatbot, and talk about what AI gets wrong.</p><div class="d" data-ika="camp">Dates follow your school holidays.</div></div><a class="btn btn-main" href="book-demo.html?subject=AI%20Bootcamp">Save a place</a></div>
+    <div class="bc-row"><div><h3>Python and ChatGPT Bootcamp</h3><div class="g">Grades 6–12</div></div><div><p>Learn the basics of Python, then use AI tools the right way to build and fix a small app.</p><div class="d" data-ika="camp">Dates follow your school holidays.</div></div><a class="btn btn-main" href="book-demo.html?subject=Python%20and%20ChatGPT%20Bootcamp">Save a place</a></div>
+    <div class="bc-row"><div><h3>Website Bootcamp</h3><div class="g">Grades 5–12</div></div><div><p>Plan, design and publish a real website your child can send to grandparents.</p><div class="d" data-ika="camp">Dates follow your school holidays.</div></div><a class="btn btn-main" href="book-demo.html?subject=Website%20Bootcamp">Save a place</a></div>
+    <div class="bc-row"><div><h3>Maths Ready Bootcamp</h3><div class="g">Grades 3–10</div></div><div><p>Go back over the topics that caused trouble last year, so the new class starts on firm ground.</p><div class="d" data-ika="camp">Dates follow your school holidays.</div></div><a class="btn btn-main" href="book-demo.html?subject=Maths%20Ready%20Bootcamp">Save a place</a></div>
 </div></div>
 <div class="bc bc-dark" id="marathons"><div class="section" style="padding:0;">
     <h2>Marathons</h2><p class="bc-lede">One big live session with other children, a lot of energy, and a clear finish line.</p>
-    <div class="bc-row"><div><h3>Maths Marathon</h3><div class="g">Grades 3–10</div></div><div><p>Round after round of problems at your child's own level, with Vedic Maths shortcuts along the way.</p><div class="d" data-ika-date="maths-marathon">Next dates coming soon. Join the list to hear first.</div></div><a class="btn " style="background:#fff;color:var(--ika-d);padding:14px 32px;font-size:16px;" href="book-demo.html?subject=Maths%20Marathon">Save a place</a></div>
-    <div class="bc-row"><div><h3>Code Marathon</h3><div class="g">Grades 5–12</div></div><div><p>One project from empty screen to finished build in a single session, with a teacher on hand throughout.</p><div class="d" data-ika-date="code-marathon">Next dates coming soon. Join the list to hear first.</div></div><a class="btn " style="background:#fff;color:var(--ika-d);padding:14px 32px;font-size:16px;" href="book-demo.html?subject=Code%20Marathon">Save a place</a></div>
+    <div class="bc-row"><div><h3>Maths Marathon</h3><div class="g">Grades 3–10</div></div><div><p>Round after round of problems at your child's own level, with Vedic Maths shortcuts along the way.</p><div class="d" data-ika="marathon">Dates follow your school holidays.</div></div><a class="btn " style="background:#fff;color:var(--ika-d);padding:14px 32px;font-size:16px;" href="book-demo.html?subject=Maths%20Marathon">Save a place</a></div>
+    <div class="bc-row"><div><h3>Code Marathon</h3><div class="g">Grades 5–12</div></div><div><p>One project from empty screen to finished build in a single session, with a teacher on hand throughout.</p><div class="d" data-ika="marathon">Dates follow your school holidays.</div></div><a class="btn " style="background:#fff;color:var(--ika-d);padding:14px 32px;font-size:16px;" href="book-demo.html?subject=Code%20Marathon">Save a place</a></div>
+</div></div>
+<div class="bc" id="dates"><div class="section" style="padding:0;">
+    <h2>Holiday dates by country</h2><p class="bc-lede">Each bootcamp week falls inside the 2027 school holidays. Class times are always in your own time zone. Holidays can differ by school, so if yours doesn't match, tell us and we'll find your child a place.</p>
+    <div id="ika-calendar" class="cal"></div>
 </div></div>
 <footer>
   <div class="section">
